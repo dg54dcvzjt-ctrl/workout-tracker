@@ -530,7 +530,7 @@ const PRIORITY = { chest: 1.40, hamstrings: 1.30, core: 1.20, back: 1.00, quads:
 
 const TIP_LABELS = { seat: "의자 · 세팅", grip: "그립 · 각도", target: "자극 포인트", caution: "주의사항" };
 
-/* ---------- 종목 DB (35종) ---------- */
+/* ---------- 종목 DB (37종) ---------- */
 const EX = [
   /* ===== 등 ===== */
   { id:"high_row", name:"머신 하이 로우", en:"Machine High Row", cat:"등", type:"머신", prim:["back"], sec:["biceps"],
@@ -658,6 +658,18 @@ const EX = [
           grip:"롤러를 손으로 가볍게 잡아 균형을 잡아요.",
           target:"골반을 말아 올려 하복부. 천천히 8~12회.",
           caution:"반동 금지. 목이 아니라 복부로 올려요." } },
+
+  /* ===== 팔 ===== */
+  { id:"cable_pushdown", name:"케이블 푸시 다운", en:"Cable Pushdown", cat:"팔", type:"케이블", prim:["triceps"], sec:[],
+    tip:{ seat:"도르래를 어깨보다 살짝 높게 맞추고 발은 어깨너비로 서서 몸을 살짝 앞으로 숙여요.",
+          grip:"직선 바나 밧줄을 어깨너비로 잡고, 팔꿈치는 옆구리에 붙여 고정해요.",
+          target:"팔꿈치만 펴면서 삼두 바깥쪽이 조이는 느낌. 내릴 때 2~3초 천천히 돌려줘요.",
+          caution:"팔꿈치가 앞뒤로 흔들리면 무게가 큰 것. 어깨로 눌러 내리지 않기." } },
+  { id:"db_seated_bench_extension", name:"덤벨 시티드 벤치 익스텐션", en:"Seated DB Bench Extension", cat:"팔", type:"덤벨", prim:["triceps"], sec:[],
+    tip:{ seat:"등받이를 세운 벤치에 앉아 덤벨 하나를 양손으로 잡고 머리 뒤로 내려요.",
+          grip:"덤벨 한쪽 머리를 양손으로 받치고, 손바닥이 위를 보게 잡아요.",
+          target:"팔꿈치가 귀 옆을 향한 채 위로 펴요. 삼두 안쪽이 길게 늘어나는 느낌이에요.",
+          caution:"허리를 과하게 꺾지 말고 갈비뼈를 내려요. 어깨가 아프면 무게를 낮춰요." } },
 
   /* ===== 스트레칭 · 시작 ===== */
   { id:"double_pigeon", name:"더블 피전 포즈", en:"Double Pigeon Pose", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["glutes"], sec:[],
@@ -1672,7 +1684,7 @@ function stopRest() {
 /* ---------- 종목 추가 시트 ---------- */
 function openPicker(catDefault) {
   let cat = catDefault || "전체";
-  const cats = ["전체", "등", "어깨", "가슴", "하체", "코어", "스트레칭", "유산소"];
+  const cats = ["전체", "등", "어깨", "가슴", "하체", "코어", "팔", "스트레칭", "유산소"];
   const body = () =>
     '<div class="search" style="margin-bottom:2px">' + IC.search +
       '<input id="pickQ" type="text" placeholder="종목 검색" autocomplete="off"></div>' +
@@ -1880,8 +1892,8 @@ function renderAnalysis() {
 /* =========================================================
    TAB 4 · 운동백과
    ========================================================= */
-const GUIDE_CATS = ["전체", "등", "어깨", "가슴", "하체", "코어", "스트레칭", "유산소"];
-const CAT_COLOR = { "등":"#0E9F6E", "어깨":"#5B6BE8", "가슴":"#2E7CF6", "하체":"#DD8A14", "코어":"#6B5BD2", "스트레칭":"#12A594", "유산소":"#D6409F" };
+const GUIDE_CATS = ["전체", "등", "어깨", "가슴", "하체", "코어", "팔", "스트레칭", "유산소"];
+const CAT_COLOR = { "등":"#0E9F6E", "어깨":"#5B6BE8", "가슴":"#2E7CF6", "하체":"#DD8A14", "코어":"#6B5BD2", "팔":"#C2410C", "스트레칭":"#12A594", "유산소":"#D6409F" };
 function catTag(cat) {
   const key = cat === "전체" ? "등" : cat;
   const col = CAT_COLOR[key] || "#0E9F6E";
