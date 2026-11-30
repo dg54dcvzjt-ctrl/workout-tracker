@@ -407,6 +407,7 @@ html[data-theme="light"] .restbar .rbtn{color:#fff}
 .search input::placeholder{color:var(--ink3);font-weight:500}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
+.chips.wrap{flex-wrap:wrap;overflow:visible;padding-bottom:2px}
 .chip{flex:none;height:32px;padding:0 13px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink2);letter-spacing:-.02em;transition:all .16s ease}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .glist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
@@ -2591,7 +2592,7 @@ function renderWorkout() {
 
     const sels = state.routeMuscles || [];
     const cands = sels.length ? routineCandidates(sels) : [];
-    const chipRow = '<div class="chips" id="routeChips">' + MKEYS.map(m =>
+    const chipRow = '<div class="chips wrap" id="routeChips">' + MKEYS.map(m =>
       '<button class="chip ' + (sels.indexOf(m) >= 0 ? "on" : "") + '" data-act="routemuscle" data-m="' + m + '">' +
       MUSCLES[m].name + (sels.indexOf(m) >= 0 ? " ✓" : "") + "</button>").join("") + "</div>";
     const candHtml = !sels.length
