@@ -4593,7 +4593,15 @@ document.addEventListener("input", (e) => {
   if (recordDraft && t.dataset && t.dataset.rc) {
     const parts = t.dataset.rc.split(":");
     const en = recordDraft.entries[+parts[0]];
-    if (en) { en.cardio = en.cardio || {}; en.cardio[parts[1]] = t.value === "" ? 0 : +t.value; }
+    if (en) {
+      en.cardio = en.cardio || {};
+      en.cardio[parts[1]] = t.value === "" ? 0 : +t.value;
+      if (parts[1] === "minutes") {
+        en.cardio.kcalEdited = false;
+        en.cardio.kcal = cardioKcal(EX_BY_ID[en.exId], en.cardio);
+      }
+      if (parts[1] === "kcal") en.cardio.kcalEdited = true;
+    }
     return;
   }
   if (recordDraft && t.dataset && t.dataset.rf) {
