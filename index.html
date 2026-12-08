@@ -301,7 +301,7 @@ ul{margin:0;padding:0;list-style:none}
 
 /* ---------- workout tab ---------- */
 .session-sum{
-  position:sticky;z-index:25;top:calc(64px + env(safe-area-inset-top));
+  position:relative;z-index:1;
   margin:12px 0 4px;padding:12px 14px;border-radius:18px;
   background:var(--ink);color:var(--surface);display:flex;align-items:center;gap:6px;
   box-shadow:0 12px 28px -18px rgba(16,18,24,.7);
@@ -310,6 +310,10 @@ ul{margin:0;padding:0;list-style:none}
 .session-sum .k{font-size:9.5px;font-weight:700;opacity:.6;letter-spacing:.03em}
 .session-sum .v{font-size:15px;font-weight:800;letter-spacing:-.03em;margin-top:1px}
 .session-sum .v small{font-size:9.5px;font-weight:700;opacity:.6;margin-left:1px}
+/* sticky 세션 헤더 — 요약·메타·휴식 줄을 한 덩어리로 고정해 카드·안내줄과 겹치지 않게 */
+.sess-fix{position:sticky;top:calc(64px + env(safe-area-inset-top));z-index:25;background:var(--bg);margin:0 -2px;padding:0 2px 6px}
+.sess-fix .session-sum{margin:8px 0 4px}
+.rest-row{display:flex;align-items:center;gap:8px;margin:10px 2px 0}
 .ex-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-sm);padding:14px 14px 10px;margin-top:10px}
 .ex-h{display:flex;align-items:flex-start;gap:8px}
 .ex-h .names{flex:1;min-width:0}
@@ -357,6 +361,19 @@ ul{margin:0;padding:0;list-style:none}
 .nowbar .restseg .rbtn:active{opacity:.65}
 .nowbar .restseg .rskip{background:var(--ink);color:var(--surface);border-color:transparent;min-width:28px}
 html[data-theme="light"] .nowbar .restseg .rskip{color:#fff}
+/* 휴식 종료 — 소리와 함께 화면 점멸 (iOS는 진동이 없음) */
+@keyframes restPulse{0%,100%{box-shadow:0 14px 30px -18px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 3px rgba(233,149,43,.7),0 14px 30px -18px rgba(0,0,0,.45)}}
+@keyframes restBlink{0%,100%{opacity:1}50%{opacity:.35}}
+.nowbar.alert{animation:restPulse .5s ease-in-out 5}
+.nowbar .restseg.alert .rleft{color:var(--amber);animation:restBlink .5s ease-in-out 5}
+/* 삭제 실행취소 */
+.undo-toast{position:fixed;left:50%;transform:translate(-50%,140%);bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));z-index:47;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 14px;border-radius:14px;background:var(--ink);color:var(--surface);font-size:12px;font-weight:700;box-shadow:0 14px 30px -18px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.32,.72,0,1),opacity .2s;max-width:calc(100% - 32px)}
+.undo-toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.undo-toast button{flex:none;padding:5px 10px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:800}
+body.nb-on .undo-toast{bottom:calc(var(--nav-h) + 78px + env(safe-area-inset-bottom))}
+/* iOS 숫자 키패드 '완료' 대체 버튼 */
+.kb-done{position:fixed;right:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));z-index:48;padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--surface);font-size:12.5px;font-weight:800;box-shadow:0 10px 24px -14px rgba(0,0,0,.55)}
+body.nb-on .kb-done{bottom:calc(var(--nav-h) + 78px + env(safe-area-inset-bottom))}
 
 /* ---------- analysis ---------- */
 .bars{display:flex;flex-direction:column;gap:11px}
@@ -721,6 +738,8 @@ button.hitem:active{transform:scale(.995)}
   <div class="sh-foot" id="sheetFoot" style="display:none"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="undo-toast" id="undo" role="status"><span id="undoText"></span><button data-act="undodelete">실행취소</button></div>
+<button class="kb-done" id="kbDone" data-act="kbdone" aria-label="입력 완료" hidden>완료</button>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 
 <script>
@@ -981,7 +1000,8 @@ EX.forEach(e => {
   e.unit  = UNIT_BY_TYPE[e.type] || "machine";
   /* 스트레칭·플랭크는 무게×횟수가 아니라 '시간(초)'으로 기록한다 */
   e.timeSec = !!(e.stretch || e.id === "plank");
-  e.cap   = e.timeSec ? (e.id === "plank" ? 300 : 180) : 20;
+  /* 시간 종목 목표 상한 = 스톱워치·입력 상한 180초 (플랭크 3분 자동 정지와 일치) */
+  e.cap   = e.timeSec ? 180 : 20;
   if (!e.cardioKind && e.cat === "유산소") e.cardioKind = "treadmill";
 });
 const EX_BY_ID = Object.fromEntries(EX.map(e => [e.id, e]));
@@ -1159,6 +1179,9 @@ function appNow() { return new Date(); }
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* 숫자 입력 상한 — 오타(30 → 3350)가 기록·1RM·볼륨을 오염시키지 않게 */
+const MAX_KG = 500;
+const MAX_REPS = 300;
 /* 시간 입력 ‘분’ 칸 상한 (운동하기·기록 상세 공통) */
 const TIME_MIN_MAX = 400;
 const clampMinute = v => clamp(Math.round(+v || 0), 0, TIME_MIN_MAX);
@@ -1167,6 +1190,17 @@ const WD = ["일", "월", "화", "수", "목", "금", "토"];
 
 function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+/* 달력 주간 — 이번 주 월요일 00:00 ~ 일요일 23:59 (사용자가 고른 기준) */
+function startOfWeek(d) {
+  const x = startOfDay(d);
+  const dow = x.getDay();               // 0=일 … 6=토
+  return addDays(x, dow === 0 ? -6 : 1 - dow);
+}
+function endOfWeek(d) {
+  const e = addDays(startOfWeek(d), 6);
+  e.setHours(23, 59, 59, 999);
+  return e;
+}
 function addMonths(d, n) { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; }
 function sameDay(a, b) { return startOfDay(a).getTime() === startOfDay(b).getTime(); }
 function hoursBetween(a, b) { return (b - a) / 3600000; }
@@ -1615,8 +1649,10 @@ function stepFor(w) {
 }
 function goalOf(ex, best) {
   if (isTimeExercise(ex)) {
-    const sec = best && best.r ? Math.round(+best.r) : 30;
-    return { label: (sec + 10) + "초 × 3", note: "+10초" };
+    /* 스톱워치·도전 목표가 측정 상한(180초)을 넘지 않게 */
+    const cap = Math.min(180, +ex.cap || 180);
+    const sec = Math.min(cap, (best && best.r ? Math.round(+best.r) : 30) + 10);
+    return { label: sec + "초 × 3", note: sec >= cap ? "최고" : "+10초" };
   }
   if (!best || !best.w) return { label: "첫 기록 · 3세트", note: "처음" };
   const st = stepFor(best.w);
@@ -1688,9 +1724,13 @@ function burdenAt(at) {
     const l = entryLoad(en);
     if (l) add(new Date(rec.at), l);
   }));
+  /* 진행 중 세션은 '실제로 완료한 세트(done) 또는 값이 들어간 세트(t)'만 적립한다.
+     루틴을 불러오기만 한 상태(0/12)에서 부하율이 100%로 뛰지 않게. */
   if (state.session) (state.session.entries || []).forEach(en => {
     if (en.cardio) return;
-    const l = entryLoad(en);
+    const sets = (en.sets || []).filter(s => s.done || s.t);
+    if (!sets.length) return;
+    const l = entryLoad({ exId: en.exId, sets });
     if (l) add(t0, l);
   });
   const pct = {}, effPct = {}, recEffPct = {};
@@ -1758,7 +1798,7 @@ function overallBurden(B) { return 100 - overallRecovery(B); }
 function muscleStats() {
   const out = {};
   MKEYS.forEach(m => { out[m] = { last: null, weekSets: 0, weekVol: 0, totalSets: 0, totalVol: 0, sets30: 0, load: 0 }; });
-  const wkStart = startOfDay(addDays(appNow(), -6));
+  const wkStart = startOfWeek(appNow());
   const m30 = addDays(appNow(), -30);
   sortedRecords().forEach(rec => {
     const t = new Date(rec.at);
@@ -1788,7 +1828,7 @@ function muscleStats() {
 /* ---------- 기간 통계 ---------- */
 function rangeStats(start, end) {
   const out = {
-    byMuscle: {}, totalVol: 0, totalSets: 0, sessions: 0, kcal: 0,
+    byMuscle: {}, totalVol: 0, totalSets: 0, stretchSets: 0, sessions: 0, kcal: 0,
     cardioMin: 0, cardioKcal: 0, cardioCount: 0, strengthMin: 0, records: [], start, end
   };
   sortedRecords().forEach(rec => {
@@ -1808,8 +1848,10 @@ function rangeStats(start, end) {
         cmin += cm;
         return;
       }
-      if (ex.stretch) return;
       const sets = en.sets || [];
+      /* 스트레칭도 '세트'로는 센다 — 홈·기록 상세 카드(recordSets)와 숫자를 맞춘다.
+         부위 비중·볼륨(훈련 부하)에는 넣지 않는다. */
+      if (ex.stretch) { out.totalSets += sets.length; out.stretchSets += sets.length; return; }
       const v = entryVolume(en);
       out.totalVol += v;
       out.totalSets += sets.length;
@@ -1828,9 +1870,8 @@ function rangeStats(start, end) {
   return out;
 }
 function weeklyStats() {
-  const end = appNow();
-  const start = startOfDay(addDays(end, -6));
-  return rangeStats(start, end);
+  const now = appNow();
+  return rangeStats(startOfWeek(now), endOfWeek(now));
 }
 function lastNDays(n) {
   const end = appNow();
@@ -1904,6 +1945,28 @@ function exerciseSeries(exId) {
     });
   });
   return Object.values(map).sort((a, b) => a.day.localeCompare(b.day));
+}
+function timeSeriesOf(exId) {
+  /* 시간 종목(플랭크·스트레칭)은 무게가 없으므로 날짜별 최고 초로 추이를 만든다 */
+  const map = {};
+  state.records.forEach(rec => {
+    (rec.entries || []).forEach(en => {
+      if (en.exId !== exId) return;
+      const sec = Math.max.apply(null, (en.sets || []).map(s => +s.r || 0).concat([0]));
+      if (!sec) return;
+      const day = ymd(new Date(rec.at));
+      if (!map[day] || sec > map[day].sec) map[day] = { day, sec, at: rec.at, date: new Date(rec.at) };
+    });
+  });
+  return Object.values(map).sort((a, b) => a.day.localeCompare(b.day));
+}
+function timeBests(limit) {
+  return EX.filter(e => !e.stretch && isTimeExercise(e)).map(e => {
+    const s = timeSeriesOf(e.id);
+    if (!s.length) return null;
+    const best = s.reduce((a, b) => (b.sec > a.sec ? b : a));
+    return { ex: e, best, series: s };
+  }).filter(Boolean).sort((a, b) => b.best.sec - a.best.sec).slice(0, limit || 3);
 }
 function prBoard(limit) {
   const rows = [];
@@ -2163,6 +2226,65 @@ function toast(msg, ms, kind) {
   toastT = setTimeout(() => { el.classList.remove("on"); }, ms || 2200);
 }
 function haptic(ms) { try { navigator.vibrate && navigator.vibrate(ms || 8); } catch (e) {} }
+
+/* ---------- 휴식 종료 알림음 (iOS Safari는 진동이 없어 소리 + 점멸을 함께 쓴다) ---------- */
+let audioCtx = null;
+function ensureAudio() {
+  try {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  } catch (e) { audioCtx = null; }
+  return audioCtx;
+}
+/* 짧은 두 울림 — 사용자 제스처로 한 번 열어 둔 오디오 컨텍스트를 재사용한다 */
+function beepRest() {
+  const ctx = ensureAudio();
+  if (!ctx) return false;
+  try {
+    const t0 = ctx.currentTime + 0.01;
+    [0, 0.24].forEach((off, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = i === 0 ? 880 : 1174;
+      g.gain.setValueAtTime(0.0001, t0 + off);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.2);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0 + off); o.stop(t0 + off + 0.22);
+    });
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- 삭제 실행취소 (세트·종목) ---------- */
+let undoAction = null, undoTimer = null;
+function pushUndo(text, fn) {
+  undoAction = fn;
+  const el = $("#undo");
+  if (!el) return;
+  const tx = $("#undoText");
+  if (tx) tx.textContent = text;
+  el.classList.add("on");
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(clearUndo, 5200);
+}
+function clearUndo() {
+  undoAction = null;
+  clearTimeout(undoTimer);
+  const el = $("#undo");
+  if (el) el.classList.remove("on");
+}
+function runUndo() {
+  const fn = undoAction;
+  clearUndo();
+  if (fn) fn();
+}
 
 let sheetOnClose = null;
 let sheetKind = null;
@@ -2666,6 +2788,14 @@ function newSession(list) {
     })
   };
 }
+/* ▶ 없이 저장해도 총 시간이 ‘1분’으로 고정되지 않도록 세트·유산소로 현실적인 시간을 추정 */
+function estimatedMinutes(doneSets, cardioMin) {
+  const d = +doneSets || 0, c = +cardioMin || 0;
+  if (!d && !c) return 0;
+  const work = d * 0.75;              // 세트당 수행 약 45초
+  const rest = Math.max(0, d - 1) * 1.0;  // 세트 사이 휴식 약 60초
+  return Math.max(1, Math.round(work + rest + c + 5));  // 준비·정리 5분
+}
 function sessionStats() {
   const s = state.session;
   if (!s) return { vol: 0, sets: 0, done: 0, total: 0, mins: 0, kcal: 0, cardioMin: 0, cardioKcal: 0, strengthMin: 0, timeSec: 0 };
@@ -2692,7 +2822,10 @@ function sessionStats() {
     });
   });
   const total = s.entries.reduce((a, en) => a + (isCardioEntry(en) ? 0 : (en.sets || []).length), 0);
-  const mins = (+s.durationMin > 0) ? Math.round(+s.durationMin) : Math.max(0, Math.round(sessionElapsedMs(s) / 60000));
+  const measured = Math.max(0, Math.round(sessionElapsedMs(s) / 60000));
+  const est = estimatedMinutes(done, cardioMin);
+  const mins = (+s.durationMin > 0) ? Math.round(+s.durationMin)
+             : (measured >= 2 ? measured : Math.max(measured, est));
   const strengthMin = Math.max(0, mins - cardioMin);
   const kcal = Math.round(strengthMin * 4.9 + vol * 0.02 + ckcal);
   return { vol, sets, done, total, mins, kcal, cardioMin, cardioKcal: Math.round(ckcal), strengthMin, timeSec };
@@ -2718,13 +2851,15 @@ function setRow(en, i) {
   const tot = time ? Math.max(0, Math.round(+s.r || 0)) : 0;
   const mm = tot > 0 ? Math.floor(tot / 60) : "";
   const ss = tot > 0 ? (tot % 60) : "";
-  const pair = (u, val, unit) => '<div class="fi"><input type="number" inputmode="numeric" step="1"' + (u === "min" ? ' max="400" min="0"' : "") + ' value="' + val + '" placeholder="0" data-f="r" data-u="' + u + '" data-old="' + tot + '" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">' + unit + "</span></div>";
+  const pair = (u, val, unit) => '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next"' +
+    (u === "min" ? ' max="400" min="0" maxlength="3"' : ' maxlength="4"') +
+    ' value="' + val + '" placeholder="0" data-f="r" data-u="' + u + '" data-old="' + tot + '" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">' + unit + "</span></div>";
   return '<div class="sr' + (time ? " time" : "") + (s.done ? " done" : "") + '">' +
     '<div class="idx">' + (i + 1) + "</div>" +
     (time
       ? pair("min", mm, "분") + pair("sec", ss, "초")
-      : '<div class="fi"><input type="number" inputmode="decimal" step="0.5" value="' + (s.w || "") + '" placeholder="0" data-f="w" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">kg</span></div>' +
-        '<div class="fi"><input type="number" inputmode="numeric" value="' + (s.r || "") + '" placeholder="0" data-f="r" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">회</span></div>') +
+      : '<div class="fi"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" value="' + (s.w || "") + '" placeholder="0" data-f="w" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">kg</span></div>' +
+        '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="4" value="' + (s.r || "") + '" placeholder="0" data-f="r" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">회</span></div>') +
     '<button class="del-set" data-act="delset" data-ex="' + en.exId + '" data-i="' + i + '" aria-label="' + (i + 1) + '세트 삭제">' + IC.close + "</button>" +
     '<button class="ck" data-act="setdone" data-ex="' + en.exId + '" data-i="' + i + '" aria-label="세트 완료">' + IC.check + "</button>" +
     "</div>";
@@ -2776,6 +2911,7 @@ function exCard(en, idx, total) {
       IC.up + " " + chip + '</button><span class="chall-why">' + challengeReason(prog, ex) + "</span></div>" : "") +
     (isPlankExercise(ex) ? '<button class="sw-btn' + (sw.running && sw.exId === ex.id ? " on" : "") + '" data-act="stopwatch" data-ex="' + ex.id + '">' +
       (sw.running && sw.exId === ex.id ? IC.stop + " " + fmtClock(stopwatchSec() * 1000) + " 종료" : IC.play + " 측정 시작") + "</button>" : "") +
+    (isPlankExercise(ex) ? '<div class="tiny" style="margin-top:5px;text-align:center">스톱워치·도전 목표 모두 3분(180초)까지예요</div>' : "") +
     '<div class="sets">' +
       '<div class="sh"><i>세트</i>' + (time ? "<i>분</i><i>초</i>" : "<i>무게</i><i>횟수</i>") + '<i class="blank"></i><i>완료</i></div>' +
       en.sets.map((s, i) => setRow(en, i)).join("") +
@@ -2917,20 +3053,22 @@ function renderWorkout() {
   const cards = s.entries.map((en, i) => isCardioEntry(en) ? cardioCard(en, i, total) : exCard(en, i, total)).join("");
   const dLabel = dayLabel(new Date(sessionDateYmd(s) + "T00:00:00"));
   $("#main").innerHTML = '<div class="fadein">' +
-    '<div class="session-sum">' +
-      '<div class="cell"><div class="k">총 볼륨</div><div class="v num" id="sumVol">' + fmtNum(st.vol) + "<small>kg</small></div></div>" +
-      '<div class="cell"><div class="k">완료 세트</div><div class="v num" id="sumSet">' + st.done + "<small>/" + st.total + "</small></div></div>" +
-      '<div class="cell"><div class="k">예상 소모</div><div class="v num" id="sumKcal">' + fmtNum(st.kcal) + "<small>kcal</small></div></div>" +
-      '<div class="cell"><div class="k">경과</div><div class="v num" id="sumMin">' + fmtClock(sessionElapsedMs(s)) + "</div></div>" +
-    "</div>" +
-    '<div class="sess-bar">' +
-      '<button class="sb" data-act="sessionmeta"><span class="k">운동 날짜</span><b class="v num">' + dLabel + "</b></button>" +
-      '<button class="sb" data-act="sessionmeta"><span class="k">총 운동시간</span><b class="v num">' + (+s.durationMin > 0 ? s.durationMin + "분 · 직접" : (st.mins > 0 ? st.mins + "분" : "자동")) + "</b></button>" +
-      '<button class="sb-add" data-act="openpicker" aria-label="종목 추가">' + IC.plus + "<span>추가</span></button>" +
-      '<button class="tp' + (paused ? " on" : "") + '" data-act="timerpause" aria-label="' + (paused ? (waiting ? "경과 타이머 시작" : "타이머 재개") : "타이머 일시정지") + '">' + (paused ? IC.play : IC.pause) + "</button>" +
+    '<div class="sess-fix">' +
+      '<div class="session-sum">' +
+        '<div class="cell"><div class="k">총 볼륨</div><div class="v num" id="sumVol">' + fmtNum(st.vol) + "<small>kg</small></div></div>" +
+        '<div class="cell"><div class="k">완료 세트</div><div class="v num" id="sumSet">' + st.done + "<small>/" + st.total + "</small></div></div>" +
+        '<div class="cell"><div class="k">예상 소모</div><div class="v num" id="sumKcal">' + fmtNum(st.kcal) + "<small>kcal</small></div></div>" +
+        '<div class="cell"><div class="k">경과</div><div class="v num" id="sumMin">' + (+s.durationMin > 0 ? st.mins + "분" : fmtClock(sessionElapsedMs(s))) + "</div></div>" +
+      "</div>" +
+      '<div class="sess-bar">' +
+        '<button class="sb" data-act="sessionmeta"><span class="k">운동 날짜</span><b class="v num">' + dLabel + "</b></button>" +
+        '<button class="sb" data-act="sessionmeta"><span class="k">총 운동시간</span><b class="v num">' + (+s.durationMin > 0 ? s.durationMin + "분 · 직접" : (st.mins > 0 ? st.mins + "분" : "자동")) + "</b></button>" +
+        '<button class="sb-add" data-act="openpicker" aria-label="종목 추가">' + IC.plus + "<span>추가</span></button>" +
+        '<button class="tp' + (paused ? " on" : "") + '" data-act="timerpause" aria-label="' + (paused ? (waiting ? "경과 타이머 시작" : "타이머 재개") : "타이머 일시정지") + '">' + (paused ? IC.play : IC.pause) + "</button>" +
+      "</div>" +
     "</div>" +
     (waiting ? '<div class="tiny" style="margin:8px 4px 0;display:flex;align-items:center;gap:5px">' + IC.play + "<span>를 누르면 경과가 시작돼요 · 지금은 0:00 대기 중</span></div>" : "") +
-    '<div style="display:flex;align-items:center;gap:8px;margin:10px 2px 0">' +
+    '<div class="rest-row">' +
       '<span class="tiny">휴식 알림</span>' +
       [60, 90, 120].map(v => '<button class="chip ' + (state.restSec === v ? "on" : "") + '" style="height:26px;padding:0 9px;font-size:11px" data-act="restsec" data-v="' + v + '">' + v + "초</button>").join("") +
       '<span class="tiny" style="margin-left:auto">' + s.entries.length + "종목</span>" +
@@ -2983,11 +3121,12 @@ function updateElapsedDom() {
   const s = state.session;
   if (!s) return;
   if (sw.running) return;
-  const txt = fmtClock(sessionElapsedMs(s));
+  const clock = fmtClock(sessionElapsedMs(s));
+  const txt = (+s.durationMin > 0) ? (sessionStats().mins + "분") : clock;
   const el = $("#sumMin");
   if (el && el.textContent !== txt) el.textContent = txt;
   const nt = $("#nowTime");
-  if (nt && nt.textContent !== txt) nt.textContent = txt;
+  if (nt && nt.textContent !== clock) nt.textContent = clock;
 }
 
 /* ---------- 현재 운동으로 돌아가기 / 자동 포커스 ---------- */
@@ -3019,6 +3158,12 @@ function nextEntryIdAfter(exId) {
   };
   return pick(i + 1, es.length) || pick(0, i) || null;
 }
+function setNowbar(on) {
+  const nb = $("#nowbar");
+  if (!nb) return;
+  nb.classList.toggle("on", !!on);
+  document.body.classList.toggle("nb-on", !!on);
+}
 function updateNowbar() {
   const nb = $("#nowbar");
   if (!nb) return;
@@ -3028,13 +3173,13 @@ function updateNowbar() {
   const seg = $("#restbar");
   const restOn = !!(seg && seg.classList.contains("on"));
   if (!s) {
-    nb.classList.remove("on");
+    setNowbar(false);
     if (seg) seg.classList.remove("on");
     return;
   }
   const en = activeSessionEntry();
   if (!en) {
-    nb.classList.toggle("on", restOn);
+    setNowbar(restOn);
     return;
   }
   const ex = EX_BY_ID[en.exId];
@@ -3066,17 +3211,32 @@ function updateNowbar() {
   }
   /* 다른 탭에서도 1줄 바로 복귀할 수 있게, 휴식 중에는 항상 띄운다 */
   const offTab = state.tab !== "workout";
-  nb.classList.toggle("on", restOn || offTab || away || (paused && !waiting));
+  setNowbar(restOn || offTab || away || (paused && !waiting));
 }
 
 /* ---------- 휴식 타이머 (timestamp 기반 · 백그라운드 정확) ---------- */
 let rest = { total: 90, left: 0, endsAt: 0, iv: null, notified: true };
+function flashRestAlert() {
+  const nb = $("#nowbar"), seg = $("#restbar");
+  [nb, seg].forEach(el => {
+    if (!el) return;
+    el.classList.remove("alert");
+    void el.offsetWidth;   // 애니메이션 재시작
+    el.classList.add("alert");
+  });
+  clearTimeout(flashRestAlert.t);
+  flashRestAlert.t = setTimeout(() => {
+    [nb, seg].forEach(el => { if (el) el.classList.remove("alert"); });
+  }, 2600);
+}
 function startRest(sec) {
   sec = +sec || 90;
   rest.total = sec;
   rest.endsAt = Date.now() + sec * 1000;
   rest.left = sec;
   rest.notified = false;
+  const t0 = $("#restTitle");
+  if (t0) t0.textContent = "휴식 " + sec + "초";
   paintRest();
   const seg = $("#restbar");
   if (seg) seg.classList.add("on");
@@ -3091,6 +3251,8 @@ function startRest(sec) {
       const t = $("#restTitle");
       if (t) t.textContent = "휴식 끝!";
       haptic(40);
+      beepRest();          // iOS 사파리는 진동이 없어 소리로 알린다
+      flashRestAlert();    // 화면을 안 봐도 보이게 점멸
       setTimeout(() => { if (rest.left <= 0) stopRest(); }, 2600);
     }
   }, 300);
@@ -3182,7 +3344,7 @@ function paintStopwatch() {
     np.classList.add("on");
     np.setAttribute("aria-label", "측정 종료");
   }
-  nb.classList.add("on");
+  setNowbar(true);
 }
 /* 3분 자동 멈춤 — 180초를 현재 세트에 넣고 눈에 띄는 안내를 띄운다 */
 function autoStopStopwatch() {
@@ -3221,6 +3383,18 @@ function stopStopwatch(silent, capSec) {
     updateNowbar();
   }
   return sec;
+}
+
+/* 종목 삭제 등으로 기록할 세트가 사라질 때 — 측정만 조용히 정리(바가 멈춰 있는 문제 방지) */
+function cancelStopwatch() {
+  if (!sw.running) return;
+  sw.running = false;
+  sw.exId = null;
+  clearInterval(sw.iv);
+  sw.iv = null;
+  const np = $("#nowPause");
+  if (np) np.dataset.act = "timerpause";
+  updateNowbar();
 }
 
 /* ---------- 종목 추가 시트 (복수 선택) ---------- */
@@ -3274,11 +3448,12 @@ function applyPick() {
   const ids = Array.from(pickSel);
   if (!ids.length) { toast("종목을 먼저 선택해 주세요"); return; }
   const list = ids.map(id => EX_BY_ID[id]).filter(Boolean);
-  const fresh = ensureSession(list);
+  const res = ensureSession(list, true);
   closeSheet();
   go("workout");
-  if (fresh) toast("운동을 시작했어요 — " + list.length + "종목");
-  else toast(list.length + "종목을 세션에 추가했어요");
+  if (res.fresh) toast("운동을 시작했어요 — " + list.length + "종목");
+  else if (res.added > 0) toast(res.added + "종목을 세션에 추가했어요");
+  else toast("고른 종목이 이미 모두 들어 있어요 — 추가된 종목은 없어요");
   setTimeout(() => focusCard(activeSessionEntry() ? activeSessionEntry().exId : null), 240);
   pickSel = new Set();
 }
@@ -3297,9 +3472,9 @@ function openSessionMeta() {
     body: '<div class="rec-field"><span class="k">운동 날짜</span><input type="date" id="sessDate" value="' + d + '" max="' + ymd(appNow()) + '"></div>' +
       '<div class="chips" style="padding-top:8px">' + quick + "</div>" +
       '<div class="rec-field" style="margin-top:8px"><span class="k">총 운동시간(분)</span><input type="number" inputmode="numeric" id="sessDur" value="' + (+s.durationMin > 0 ? +s.durationMin : "") + '" placeholder="' + (st.mins > 0 ? st.mins : "자동") + '"></div>' +
-      '<div class="tiny" style="margin-top:8px;line-height:1.5">비워 두면 타이머로 잰 경과 시간' + (st.mins > 0 ? "(" + st.mins + "분)" : "") + "이 저장돼요. 직접 입력하면 그 값이 총 운동시간이 돼요.</div>" +
+      '<div class="tiny" style="margin-top:8px;line-height:1.5">비워 두면 타이머로 잰 경과 시간' + (st.mins > 0 ? "(" + st.mins + "분)" : "") + "이 저장돼요. 타이머를 켜지 않았다면 완료한 세트·유산소로 총 시간을 추정해요. 직접 입력하면 그 값이 총 운동시간이 돼요.</div>" +
       '<div class="sec" style="margin-top:14px"><div class="sec-h" style="padding-left:0"><div class="sec-t" style="font-size:13px">타이머</div></div>' +
-        '<div class="kv"><span class="muted">경과</span><b class="num">' + fmtClock(sessionElapsedMs(s)) + "</b></div>" +
+        '<div class="kv"><span class="muted">경과</span><b class="num">' + fmtClock(sessionElapsedMs(s)) + (+s.durationMin > 0 ? " · 직접 " + st.mins + "분" : "") + "</b></div>" +
         '<div class="kv"><span class="muted">상태</span><b>' + (isSessionPaused(s) ? "일시정지" : "진행 중") + "</b></div></div>",
     foot: '<button class="btn ghost" style="flex:0 0 92px" data-act="closesheet">취소</button>' +
           '<button class="btn primary" style="flex:1" data-act="sesssave">저장</button>'
@@ -3344,20 +3519,25 @@ function applyBulk(v) {
   pendingBulk = null;
   if (!p || v !== "1") { closeSheet(); return; }
   const en = state.session && state.session.entries.find(x => x.exId === p.ex);
+  let n = 0;
   if (en) {
     for (let j = p.i + 1; j < en.sets.length; j++) {
+      if (en.sets[j].done) continue;   // 이미 완료한 세트는 덮어쓰지 않는다
       en.sets[j][p.field] = p.value;
       en.sets[j].t = true;
+      n++;
     }
     saveState(true);
   }
   closeSheet();
   render();
-  toast("뒤 세트를 " + p.count + "개 함께 맞췄어요");
+  if (n > 0) toast("뒤 세트를 " + n + "개 함께 맞췄어요");
+  else toast("뒤 세트는 이미 완료돼 있어 바꾸지 않았어요");
 }
 
 /* ---------- 완료 기록 상세 보기 · 수정 ---------- */
 let recordDraft = null, recordDraftId = null;
+let recordOrigKcal = 0, recordOrigCardio = 0;
 function escHtml(s) {
   return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -3367,7 +3547,18 @@ function openRecord(recId) {
   recordDraft = normalizeRecord(JSON.parse(JSON.stringify(rec)));
   recordDraftId = recId;
   if (!recordDraft) { toast("기록을 읽을 수 없어요"); return; }
+  recordOrigKcal = +recordDraft.kcal || 0;
+  recordOrigCardio = recordCardioKcal(recordDraft);
+  const d = new Date(recordDraft.at);
+  recordDraft.__date = isNaN(d.getTime()) ? ymd(appNow()) : ymd(d);
+  recordDraft.__time = isNaN(d.getTime()) ? "12:00" : pad2(d.getHours()) + ":" + pad2(d.getMinutes());
   renderRecordSheet();
+}
+/* 유산소 kcal을 고치면 기록의 '소모'도 같은 폭으로 다시 계산해 내역과 총계를 맞춘다 */
+function syncRecordKcal() {
+  if (!recordDraft) return;
+  const delta = recordCardioKcal(recordDraft) - recordOrigCardio;
+  recordDraft.kcal = Math.max(0, Math.round(recordOrigKcal + delta));
 }
 function recordEntryHTML(en, ei) {
   const ex = EX_BY_ID[en.exId];
@@ -3377,19 +3568,21 @@ function recordEntryHTML(en, ei) {
     return '<div class="rec-entry"><div class="rh">' + escHtml(name) + ' <span class="muted">유산소</span>' +
       '<button class="x" data-act="recdelentry" data-e="' + ei + '">삭제</button></div>' +
       '<div class="rec-set"><div class="idx">시간</div>' +
-        '<div class="fi"><input type="number" inputmode="numeric" data-rc="' + ei + ':minutes" value="' + (+c.minutes || "") + '"><span class="u">분</span></div>' +
-        '<div class="fi"><input type="number" inputmode="numeric" data-rc="' + ei + ':kcal" value="' + (+c.kcal || "") + '"><span class="u">kcal</span></div></div>' +
+        '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" maxlength="4" data-rc="' + ei + ':minutes" value="' + (+c.minutes || "") + '"><span class="u">분</span></div>' +
+        '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" data-rc="' + ei + ':kcal" value="' + (+c.kcal || "") + '"><span class="u">kcal</span></div></div>' +
       '<div class="tiny" style="margin-top:5px">' + (c.mode === "interval" ? "인터벌" : "일반") + " · " + escHtml(presetLabel(ex, c)) + "</div></div>";
   }
   const time = isTimeExercise(ex);
   const rows = (en.sets || []).map((s, si) => {
     const tot = Math.max(0, Math.round(+s.r || 0));
-    const pair = (u, val, unit) => '<div class="fi"><input type="number" inputmode="numeric" step="1"' + (u === "min" ? ' max="400" min="0"' : "") + ' data-rs="' + ei + ":" + si + ':r" data-u="' + u + '" value="' + val + '" placeholder="0"><span class="u">' + unit + "</span></div>";
+    const pair = (u, val, unit) => '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off"' +
+      (u === "min" ? ' max="400" min="0" maxlength="3"' : ' maxlength="4"') +
+      ' data-rs="' + ei + ":" + si + ':r" data-u="' + u + '" value="' + val + '" placeholder="0"><span class="u">' + unit + "</span></div>";
     return '<div class="rec-set' + (time ? " time" : "") + '"><div class="idx">' + (si + 1) + "</div>" +
       (time
         ? pair("min", tot > 0 ? Math.floor(tot / 60) : "", "분") + pair("sec", tot > 0 ? tot % 60 : "", "초")
-        : '<div class="fi"><input type="number" inputmode="decimal" data-rs="' + ei + ":" + si + ':w" value="' + (+s.w || "") + '"><span class="u">kg</span></div>' +
-          '<div class="fi"><input type="number" inputmode="numeric" data-rs="' + ei + ":" + si + ':r" value="' + (+s.r || "") + '"><span class="u">회</span></div>') +
+        : '<div class="fi"><input type="text" inputmode="decimal" autocomplete="off" maxlength="6" data-rs="' + ei + ":" + si + ':w" value="' + (+s.w || "") + '"><span class="u">kg</span></div>' +
+          '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" maxlength="4" data-rs="' + ei + ":" + si + ':r" value="' + (+s.r || "") + '"><span class="u">회</span></div>') +
       '<button class="del-set" data-act="recdelset" data-e="' + ei + '" data-i="' + si + '" aria-label="세트 삭제">' + IC.close + "</button></div>";
   }).join("");
   const vol = time ? 0 : (en.sets || []).reduce((a, s) => a + (+s.w || 0) * (+s.r || 0), 0);
@@ -3405,9 +3598,8 @@ function renderRecordSheet(keepScroll) {
   const r = recordDraft;
   if (!r) return;
   const scroll = keepScroll && $("#sheetBody") ? $("#sheetBody").scrollTop : 0;
-  const d = new Date(r.at);
-  const date = isNaN(d.getTime()) ? ymd(appNow()) : ymd(d);
-  const time = isNaN(d.getTime()) ? "12:00" : pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  const date = r.__date || ymd(new Date(r.at));
+  const time = r.__time || "12:00";
   const feel = [["easy", "여유"], ["ok", "적당"], ["hard", "빡셈"]].map(([v, l]) =>
     '<button class="' + (r.feel === v ? "on" : "") + '" data-act="recfeel" data-v="' + v + '">' + l + "</button>").join("");
   openSheet({
@@ -3418,11 +3610,11 @@ function renderRecordSheet(keepScroll) {
         '<div class="st"><div class="k">볼륨</div><div class="v num">' + fmtNum(recordVolume(r)) + "kg</div></div>" +
         '<div class="st"><div class="k">세트</div><div class="v num">' + recordSets(r) + "</div></div>" +
         '<div class="st"><div class="k">시간</div><div class="v num">' + (+r.duration || 0) + "분</div></div>" +
-        '<div class="st"><div class="k">소모</div><div class="v num">' + fmtNum(r.kcal) + "kcal</div></div>" +
+        '<div class="st"><div class="k">소모</div><div class="v num" id="recKcal">' + fmtNum(r.kcal) + "kcal</div></div>" +
       "</div>" +
       '<div class="sec" style="margin-top:14px"><div class="sec-h" style="padding-left:0"><div class="sec-t" style="font-size:13px">세부 정보</div></div>' +
-        '<div class="rec-field"><span class="k">운동 날짜</span><input type="date" id="recDate" value="' + date + '" max="' + ymd(appNow()) + '"></div>' +
-        '<div class="rec-field"><span class="k">시작 시각</span><input type="time" id="recTime" value="' + time + '"></div>' +
+        '<div class="rec-field"><span class="k">운동 날짜</span><input type="date" id="recDate" data-rf="date" value="' + date + '" max="' + ymd(appNow()) + '"></div>' +
+        '<div class="rec-field"><span class="k">시작 시각</span><input type="time" id="recTime" data-rf="time" value="' + time + '"></div>' +
         '<div class="rec-field"><span class="k">제목</span><input type="text" data-rf="title" value="' + escHtml(r.title) + '" maxlength="40"></div>' +
         '<div class="rec-field"><span class="k">총 시간(분)</span><input type="number" inputmode="numeric" data-rf="duration" value="' + (+r.duration || 0) + '"></div>' +
         '<div class="rec-field"><span class="k">난이도</span><div class="seg" id="recFeel">' + feel + "</div></div>" +
@@ -3442,13 +3634,16 @@ function saveRecordDraft() {
   const r = recordDraft;
   if (!r) return;
   const dEl = $("#recDate"), tEl = $("#recTime");
-  const date = dEl ? dEl.value : "";
-  const time = (tEl && tEl.value) ? tEl.value : "12:00";
+  const date = dEl && dEl.value ? dEl.value : (r.__date || "");
+  const time = (tEl && tEl.value) ? tEl.value : (r.__time || "12:00");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast("날짜를 확인해 주세요"); return; }
   if (date > ymd(appNow())) { toast("오늘 이후 날짜는 고를 수 없어요"); return; }
   const dt = new Date(date + "T" + time + ":00");
   if (isNaN(dt.getTime())) { toast("날짜·시각을 확인해 주세요"); return; }
+  r.__date = date;
+  r.__time = time;
   r.at = isoOf(dt);
+  syncRecordKcal();
   const o = normalizeRecord(r);
   if (!o) { toast("저장할 수 없는 기록이에요"); return; }
   const idx = state.records.findIndex(x => x.id === recordDraftId);
@@ -3459,17 +3654,18 @@ function saveRecordDraft() {
   recordDraft = null;
   recordDraftId = null;
   render();
-  toast("운동 기록을 수정했어요");
+  toast("운동 기록을 수정했어요" + (o.kcal !== recordOrigKcal ? " · 소모 " + fmtNum(o.kcal) + "kcal로 다시 계산" : ""));
 }
 function deleteRecordDraft() {
   const id = recordDraftId;
   if (!id) return;
   openSheet({
+    kind: "recorddel",
     head: '<div><div class="t">기록 삭제</div><div class="s">되돌릴 수 없어요</div></div>' +
-      '<button class="icon-btn" style="margin-left:auto" data-act="closesheet">' + IC.close + "</button>",
+      '<button class="icon-btn" style="margin-left:auto" data-act="recdeletecancel">' + IC.close + "</button>",
     body: '<div class="verdict" style="margin-top:6px">' + IC.trash + "<div>" + escHtml(recordDraft ? recordDraft.title : "운동") +
         " 기록을 지울까요? 이 기록의 볼륨·부하율도 함께 사라져요.</div></div>",
-    foot: '<button class="btn ghost" style="flex:1" data-act="closesheet">취소</button>' +
+    foot: '<button class="btn ghost" style="flex:1" data-act="recdeletecancel">취소</button>' +
           '<button class="btn primary" style="flex:1;background:var(--red)" data-act="recdeleteconfirm">삭제</button>'
   });
 }
@@ -3485,7 +3681,7 @@ function confirmDeleteRecord() {
 }
 
 /* ---------- JSON 텍스트 백업 (복사 / 붙여넣기) ---------- */
-function openJsonBackup(mode) {
+function openJsonBackup(mode, prefill) {
   const copy = mode !== "paste";
   openSheet({
     kind: "json",
@@ -3495,7 +3691,7 @@ function openJsonBackup(mode) {
     body: (copy
       ? '<textarea class="json-box" id="jsonText" readonly>' + escHtml(backupText()) + "</textarea>" +
         '<div class="tiny" style="margin-top:8px;line-height:1.5">복사가 안 되면 입력칸을 길게 눌러 <b>전체 선택 → 복사</b>해 주세요.</div>'
-      : '<textarea class="json-box" id="jsonText" placeholder="여기에 백업 JSON을 붙여넣으세요"></textarea>' +
+      : '<textarea class="json-box" id="jsonText" placeholder="여기에 백업 JSON을 붙여넣으세요">' + (prefill ? escHtml(prefill) : "") + "</textarea>" +
         '<div class="tiny" style="margin-top:8px;line-height:1.5">붙여넣은 내용은 이 브라우저의 기록을 <b>통째로 교체</b>해요. 필요하면 먼저 지금 데이터를 복사해 두세요.</div>'),
     foot: (copy
       ? '<button class="btn ghost" style="flex:1" data-act="closesheet">닫기</button>' +
@@ -3519,6 +3715,19 @@ function doJsonImport() {
   const el = $("#jsonText");
   const text = el ? el.value.trim() : "";
   if (!text) { toast("붙여넣은 JSON이 없어요"); return; }
+  guardedImport(text);
+}
+/* 진행 중인 세션이 있으면 덮어쓰기 전에 한 번 더 확인한다 */
+let pendingImportText = null;
+function guardedImport(text) {
+  if (state.session && (state.session.entries || []).length) {
+    pendingImportText = text;
+    openImportConfirm();
+    return;
+  }
+  runImportText(text);
+}
+function runImportText(text) {
   const res = importFromText(text);
   if (!res.ok) { toast("가져오지 못했어요 — " + res.error); return; }
   recordDraft = null;
@@ -3526,6 +3735,18 @@ function doJsonImport() {
   closeSheet();
   go("home");
   toast(nameHonorific() + " 데이터 " + res.records + "건을 가져왔어요" + (res.unknown ? " · 모르는 종목 " + res.unknown + "개 제외" : ""));
+}
+function openImportConfirm() {
+  const n = state.session ? (state.session.entries || []).length : 0;
+  openSheet({
+    kind: "importconfirm",
+    head: '<div><div class="t">불러오기 전 확인</div><div class="s">진행 중인 운동이 있어요</div></div>' +
+      '<button class="icon-btn" style="margin-left:auto" data-act="importcancel">' + IC.close + "</button>",
+    body: '<div class="verdict" style="margin-top:6px">' + IC.info + "<div>지금 <b>" + n +
+        "종목</b>을 입력 중이에요. 백업을 불러오면 이 진행 중인 운동과 입력한 세트가 사라져요. 먼저 <b>운동 완료 & 저장</b>하는 게 안전해요.</div></div>",
+    foot: '<button class="btn ghost" style="flex:1" data-act="importcancel">취소</button>' +
+          '<button class="btn" style="flex:1;background:var(--red);color:#fff" data-act="importconfirm">덮어쓰고 불러오기</button>'
+  });
 }
 
 /* ---------- 자세 팁 시트 ---------- */
@@ -3664,10 +3885,11 @@ function topExercises(range, limit) {
     if (!ex || ex.stretch || ex.style === "유산소") return;
     const n = (en.sets || []).length;
     if (!n) return;
-    if (!map[en.exId]) map[en.exId] = { ex, sessions: 0, sets: 0, vol: 0 };
+    if (!map[en.exId]) map[en.exId] = { ex, sessions: 0, sets: 0, vol: 0, sec: 0 };
     map[en.exId].sessions += 1;
     map[en.exId].sets += n;
     map[en.exId].vol += entryVolume(en);
+    if (isTimeExercise(ex)) map[en.exId].sec += (en.sets || []).reduce((a, s) => a + (+s.r || 0), 0);
   }));
   return Object.values(map).sort((a, b) => b.sessions - a.sessions || b.vol - a.vol).slice(0, limit || 3);
 }
@@ -3734,7 +3956,7 @@ function monthReportHTML() {
       '<div class="card pad">' +
         (tops.length ? tops.map((t, i) => '<div class="rank-row"><span class="rk">' + (i + 1) + "</span>" +
           '<span class="nm">' + t.ex.name + "</span>" +
-          '<span class="vl num">' + t.sessions + "회 · " + fmtNum(t.vol) + "kg</span></div>").join("") :
+          '<span class="vl num">' + t.sessions + "회 · " + (t.vol > 0 ? fmtNum(t.vol) + "kg" : (isTimeExercise(t.ex) ? fmtSec(t.sec || 0) : "0kg")) + "</span></div>").join("") :
           '<div class="empty" style="padding:12px 2px"><div class="e-ico">📉</div>최근 30일 기록이 없어요</div>') +
         '<div class="divider"></div>' +
         '<div class="sbar">' + styleRows.map(r => '<i style="width:' + r.pct + "%;background:" + STYLE_COLOR[r.k] + '"></i>').join("") + "</div>" +
@@ -3749,8 +3971,16 @@ function monthReportHTML() {
           '<div class="pr-v num">' + p.orm.toFixed(1) + 'kg <small>(추정)</small></div>' +
           '<div class="pr-s num">실제 최고 ' + (p.bestSet ? (p.bestSet.w ? fmtKg(p.bestSet.w) + "kg × " + p.bestSet.r + "회" : p.bestSet.r + "초") : "–") + "</div>" +
           "</div>").join("") : '<div class="empty" style="padding:12px 2px"><div class="e-ico">🏋️</div>무게를 기록하면 1RM이 계산돼요</div>') +
-        '<div class="tiny" style="margin-top:8px;line-height:1.5">고반복(15~20회)에서는 실제 1RM보다 조금 높게 나올 수 있어 실제 최고 세트를 함께 봐 주세요.</div>' +
+        '<div class="tiny" style="margin-top:8px;line-height:1.5">고반복(15~20회)에서는 실제 1RM보다 조금 높게 나올 수 있어 실제 최고 세트를 함께 봐 주세요. 무게가 없는 시간 종목은 아래 <b>시간 종목 최고 기록</b>으로 봐요.</div>' +
       "</div></section>" +
+
+    (timeBests(3).length ? '<section class="sec"><div class="sec-h"><div><div class="sec-t">시간 종목 최고 기록</div><div class="sec-s">플랭크·맨몸 코어는 초로 봐요</div></div></div>' +
+      '<div class="card pad">' +
+        timeBests(3).map(tb => '<div class="pr-row"><div class="pr-n">' + tb.ex.name + "</div>" +
+          '<div class="pr-v num">' + fmtSec(tb.best.sec) + "</div>" +
+          '<div class="pr-s num">' + md(new Date(tb.best.at)) + " · " + tb.series.length + "회 기록</div></div>").join("") +
+        '<div class="tiny" style="margin-top:8px;line-height:1.5">볼륨(kg)이 잡히지 않는 종목이라 월별 볼륨 그래프에는 들어가지 않아요. 대신 날짜별 최고 초로 성장을 보여 줘요.</div>' +
+      "</div></section>" : "") +
     '<div class="tagline">' + IC.info + " 타인과의 비교는 넣지 않았어요 · 내 기록만으로 계산해요</div>";
 }
 
@@ -4088,9 +4318,10 @@ function openClearSessionConfirm() {
 }
 function clearSessionNow() {
   closeSheet();
-  if (sw.running) { clearInterval(sw.iv); sw.iv = null; sw.running = false; sw.exId = null; }
+  if (sw.running) cancelStopwatch();
   state.session = null;
   stopRest();
+  clearUndo();
   saveState(true);
   render();
   toast("운동 항목을 모두 비웠어요");
@@ -4142,7 +4373,7 @@ function openFeel() {
       '<div class="tiny" style="margin-top:12px;line-height:1.5">다음 세션에서 여유였다면 무게 도전 칩이, 빡셌다면 횟수 유지가 자연스러워요. 언제든 설정에서 다시 되돌릴 수 있어요.</div>'
   });
 }
-function openSaveSummary(rec, st) {
+function openSaveSummary(rec, st, estimated) {
   const sh = recordShare(rec);
   const top = MKEYS.slice().sort((a, b) => (sh.share[b] || 0) - (sh.share[a] || 0)).slice(0, 3);
   openSheet({
@@ -4160,6 +4391,7 @@ function openSaveSummary(rec, st) {
             '<div class="radar-legend">' + top.filter(t => sh.share[t] > 0).map(t => MUSCLES[t].short + " " + sh.share[t] + "%").join(" · ") + "</div></div></div>"
         : "") +
       '<div class="sec"><div class="sec-h"><div class="sec-t" style="font-size:13px">회복이 다시 계산됐어요</div></div>' +
+        (estimated ? '<div class="tiny" style="line-height:1.6;margin-bottom:6px">타이머를 켜지 않아 완료한 세트·유산소로 총 시간을 <b>' + (rec.duration || 0) + '분</b>으로 추정했어요. 기록 상세에서 고칠 수 있어요.</div>' : "") +
         '<div class="tiny" style="line-height:1.6">홈 히트맵과 분석 탭에 바로 반영됐어요. 지난 세션의 종목별 볼륨이 이번 주 그래프에 더해졌습니다.</div></div>',
     foot: '<button class="btn ghost" style="flex:1" data-act="go" data-tab="analysis">분석 보기</button>' +
           '<button class="btn primary" style="flex:1" data-act="go" data-tab="home">홈에서 회복 보기</button>'
@@ -4170,6 +4402,48 @@ function openSaveSummary(rec, st) {
 function openPR(exId) {
   const ex = EX_BY_ID[exId];
   if (!ex) return;
+  /* 시간 종목(플랭크 등)은 무게가 없어 초 단위 최고 기록으로 추이를 그린다 */
+  if (isTimeExercise(ex)) {
+    const ts = timeSeriesOf(exId);
+    if (!ts.length) {
+      openSheet({
+        head: '<div><div class="t">' + ex.name + '</div><div class="s">성장 기록 · 시간</div></div>' +
+          '<button class="icon-btn" style="margin-left:auto" data-act="closesheet">' + IC.close + "</button>",
+        body: '<div class="empty" style="padding:24px 8px"><div class="e-ico">⏱</div>아직 시간 기록이 없어요<br>세트를 완료하면 초 단위 성장 그래프가 그려져요</div>'
+      });
+      return;
+    }
+    const maxSec = Math.max.apply(null, ts.map(p => p.sec));
+    const lastT = ts[ts.length - 1];
+    const pr = lastT.sec >= maxSec - 0.001;
+    const chart = lineChartSVG({
+      w: 320, h: 168, labels: ts.map(p => md(p.date)), labelEvery: ts.length > 6 ? 2 : 0, padL: 42,
+      series: [{ values: ts.map(p => p.sec), color: cv("--accent"), lastLabel: v => fmtSec(v) }],
+      refs: ts.length > 1 ? [{ value: maxSec, color: cv("--ink3"), label: "최고 " + fmtSec(maxSec) }] : []
+    });
+    const recent = state.records.filter(r => (r.entries || []).some(en => en.exId === exId)).slice(0, 4);
+    openSheet({
+      head: '<div><div class="t">' + ex.name + '</div><div class="s">' + ex.en + " · 시간 성장 기록</div></div>" +
+        '<button class="icon-btn" style="margin-left:auto" data-act="closesheet">' + IC.close + "</button>",
+      body: '<div class="pr-top"><div><div class="k">최고 기록</div><div class="v num">' + fmtSec(maxSec) + '</div></div>' +
+          (pr ? '<span class="pr-badge big">🏆 PR</span>' : '<span class="pill line">최고 기록 유지 중</span>') + "</div>" +
+        '<div class="card pad" style="box-shadow:none;background:var(--surface2);margin-top:10px">' + chart +
+          '<div class="radar-legend"><span><i style="background:' + cv("--accent") + '"></i>날짜별 최고 시간</span></div></div>' +
+        '<div class="sec"><div class="sec-h"><div class="sec-t" style="font-size:13px">최근 기록</div></div>' +
+          recent.map(r => {
+            const en = (r.entries || []).filter(e => e.exId === exId)[0];
+            const txt = (en.sets || []).map(s => fmtSec(+s.r || 0)).join(" · ");
+            const bestSec = Math.max.apply(null, (en.sets || []).map(s => +s.r || 0).concat([0]));
+            return '<div class="pr-line"><b class="num">' + md(new Date(r.at)) + "</b><span>" + txt + "</span>" +
+              '<em class="num">' + fmtSec(bestSec) + "</em></div>";
+          }).join("") + "</div>" +
+        '<div class="tiny" style="margin-top:10px;line-height:1.5">시간 종목은 무게 대신 <b>초</b>로 성장을 봐요. 세트 중 가장 오래 버틴 시간을 날짜별로 비교합니다. 스톱워치·도전 목표 상한은 180초(3분)예요.</div>',
+      foot: state.session
+        ? '<button class="btn primary block" data-act="addex" data-ex="' + ex.id + '">운동에 추가</button>'
+        : '<button class="btn primary block" data-act="startex" data-ex="' + ex.id + '">이 종목으로 시작</button>'
+    });
+    return;
+  }
   const series = exerciseSeries(exId);
   if (!series.length) {
     openSheet({
@@ -4265,24 +4539,26 @@ function saveInbody() {
 }
 
 /* ---------- 세션 조작 ---------- */
-function ensureSession(list) {
+function ensureSession(list, quiet) {
   if (!state.session) {
     state.session = newSession(list);
     saveState(true);
-    return true;
+    return { fresh: true, added: list.length };
   }
-  const added = [];
+  let added = 0;
   list.forEach(e => {
     if (!state.session.entries.some(x => x.exId === e.id)) {
       if (e.style === "유산소") state.session.entries.push({ exId: e.id, sets: [], cardio: czDefault(e) });
       else state.session.entries.push({ exId: e.id, sets: prefilledSets(e) });
-      added.push(e.name);
+      added++;
     }
   });
-  if (added.length) toast(added.length + "종목을 세션에 추가했어요");
-  else toast("이미 모두 들어 있어요");
+  if (!quiet) {
+    if (added) toast(added + "종목을 세션에 추가했어요");
+    else toast("이미 모두 들어 있어요");
+  }
   saveState(true);
-  return false;
+  return { fresh: false, added };
 }
 function startFromRecord(rec) {
   const now = appNow();
@@ -4323,6 +4599,8 @@ function doSaveSession(feel) {
   }).filter(Boolean);
   if (!entries.length) { toast("세트를 먼저 입력해주세요"); return; }
   const st = sessionStats();
+  const timerRan = sessionElapsedMs(s) >= 120000;
+  const estimated = !(+s.durationMin > 0) && !timerRan && st.mins > 0;
   const rec = { id: "r-" + Date.now(), at: sessionAtISO(), title: s.title, duration: Math.max(1, st.mins), kcal: st.kcal, entries };
   if (feel) rec.feel = feel;
   state.records.push(rec);
@@ -4330,7 +4608,7 @@ function doSaveSession(feel) {
   stopRest();
   saveState(true);
   render();
-  openSaveSummary(rec, st);
+  openSaveSummary(rec, st, estimated);
 }
 function updateSessionNumbers() {
   const st = sessionStats();
@@ -4470,10 +4748,10 @@ document.addEventListener("click", (e) => {
     case "loadrec": {
       const r = recommend();
       const list = routineFor(r);
-      const fresh = ensureSession(list);
+      const res = ensureSession(list, true);
       closeSheet();
       go("workout");
-      if (fresh) toast("추천 루틴 " + list.length + "종목 준비 · ▶ 를 누르면 경과가 시작돼요");
+      if (res.fresh) toast("추천 루틴 " + list.length + "종목 준비 · ▶ 를 누르면 경과가 시작돼요");
       setTimeout(() => focusCard(activeSessionEntry() ? activeSessionEntry().exId : null, true), 240);
       break;
     }
@@ -4496,16 +4774,17 @@ document.addEventListener("click", (e) => {
     }
     case "pickapply": applyPick(); break;
     case "pickex": {
-      ensureSession([EX_BY_ID[ex]]);
+      const res = ensureSession([EX_BY_ID[ex]], true);
       closeSheet();
       go("workout");
+      if (!res.fresh && !res.added) toast("이미 세션에 들어 있어요");
       setTimeout(() => focusCard(ex, true), 240);
       break;
     }
     case "addex": {
-      ensureSession([EX_BY_ID[ex]]);
+      const res = ensureSession([EX_BY_ID[ex]], true);
       closeSheet();
-      toast(EX_BY_ID[ex].name + " 추가했어요");
+      toast(res.added || res.fresh ? EX_BY_ID[ex].name + " 추가했어요" : EX_BY_ID[ex].name + "은 이미 들어 있어요");
       if (state.tab === "workout" && state.session) render();
       break;
     }
@@ -4535,10 +4814,19 @@ document.addEventListener("click", (e) => {
       const en = state.session && state.session.entries.find(x => x.exId === ex);
       if (!en) break;
       if (en.sets.length <= 1) { toast("세트는 최소 1개는 남겨야 해요"); break; }
-      en.sets.splice(+el.dataset.i, 1);
+      const i = +el.dataset.i;
+      const copy = JSON.parse(JSON.stringify(en.sets[i]));
+      en.sets.splice(i, 1);
       saveState(true);
       render();
-      toast((+el.dataset.i + 1) + "세트를 지웠어요");
+      pushUndo((i + 1) + "세트를 지웠어요", () => {
+        const en2 = state.session && state.session.entries.find(x => x.exId === ex);
+        if (!en2) return;
+        en2.sets.splice(Math.min(i, en2.sets.length), 0, copy);
+        saveState(true);
+        render();
+        toast("세트를 되살렸어요");
+      });
       break;
     }
     case "addset": {
@@ -4551,11 +4839,24 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "delex": {
+      if (!state.session) break;
+      const idx = state.session.entries.findIndex(x => x.exId === ex);
+      if (idx < 0) break;
+      const copy = JSON.parse(JSON.stringify(state.session.entries[idx]));
+      if (sw.running && sw.exId === ex) cancelStopwatch();
       state.session.entries = state.session.entries.filter(x => x.exId !== ex);
       saveState(true);
       render();
+      pushUndo((EX_BY_ID[ex] ? EX_BY_ID[ex].name : "종목") + " 지웠어요", () => {
+        if (!state.session) return;
+        state.session.entries.splice(Math.min(idx, state.session.entries.length), 0, copy);
+        saveState(true);
+        render();
+        toast("종목을 되살렸어요");
+      });
       break;
     }
+    case "undodelete": runUndo(); break;
     case "setdone": {
       const en = state.session.entries.find(x => x.exId === ex);
       if (!en) break;
@@ -4642,6 +4943,7 @@ document.addEventListener("click", (e) => {
     }
     case "recsave": saveRecordDraft(); break;
     case "recdelete": deleteRecordDraft(); break;
+    case "recdeletecancel": renderRecordSheet(true); break;
     case "recdeleteconfirm": confirmDeleteRecord(); break;
 
     /* JSON 텍스트 백업 */
@@ -4649,31 +4951,62 @@ document.addEventListener("click", (e) => {
     case "jsonpasteopen": openJsonBackup("paste"); break;
     case "jsoncopy": doJsonCopy(); break;
     case "jsonimport": doJsonImport(); break;
+    case "importcancel": {
+      const t = pendingImportText;
+      pendingImportText = null;
+      if (t) openJsonBackup("paste", t); else closeSheet();
+      break;
+    }
+    case "importconfirm": {
+      const t = pendingImportText;
+      pendingImportText = null;
+      if (t) runImportText(t);
+      break;
+    }
+    case "kbdone": {
+      const a = document.activeElement;
+      if (a && a.blur) a.blur();
+      const b = $("#kbDone");
+      if (b) b.hidden = true;
+      break;
+    }
     case "filllast": {
       const en = state.session && state.session.entries.find(x => x.exId === ex);
       const l = lastEntryOf(ex);
       if (!en || !l) { toast("지난 기록이 없어요"); break; }
       const src = l.en.sets || [];
+      let n = 0;
       en.sets.forEach((s, i) => {
+        if (s.done) return;                 // 이미 완료한 세트는 덮어쓰지 않는다
         const from = src[i] || src[src.length - 1];
         if (!from) return;
         s.w = +from.w || 0; s.r = +from.r || 0;
         s.rir = from.rir === undefined ? 2 : +from.rir;
         s.t = true;
+        n++;
       });
       saveState(true);
       render();
-      toast("지난번 기록을 채웠어요");
+      if (!n) toast("완료한 세트는 그대로 두었어요");
+      else toast("지난번 기록을 " + n + "세트에 채웠어요" + (en.sets.some(s => s.done) ? " · 완료한 세트는 그대로" : ""));
       break;
     }
     case "challenge": {
       const en = state.session && state.session.entries.find(x => x.exId === ex);
       const p = progressionFor(EX_BY_ID[ex]);
       if (!en || !p) break;
-      if (p.kind === "weight") en.sets.forEach(s => { s.w = p.to; s.r = p.reps; s.t = true; });
-      else en.sets.forEach(s => { s.r = p.to; s.t = true; });
+      let n = 0;
+      const apply = s => {
+        if (s.done) return;
+        if (p.kind === "weight") { s.w = p.to; s.r = p.reps; }
+        else s.r = p.to;
+        s.t = true;
+        n++;
+      };
+      en.sets.forEach(apply);
       saveState(true);
       render();
+      if (!n) { toast("완료한 세트는 그대로 두었어요"); break; }
       toast(p.kind === "weight" ? fmtKg(p.to) + "kg 도전으로 채웠어요" : p.to + "회 도전으로 채웠어요");
       break;
     }
@@ -4803,6 +5136,38 @@ document.addEventListener("click", (e) => {
   }
 });
 
+/* 숫자 입력칸 정리 — 문자 제거(+ 소수점/음수 부호 허용), 잘못된 문자는 즉시 지운다 */
+function sanitizeNumInput(el, allowDot) {
+  const raw = String(el.value == null ? "" : el.value);
+  let v = raw.replace(allowDot ? /[^0-9.\-]/g : /[^0-9\-]/g, "");
+  v = v.replace(/(?!^)-/g, "");
+  if (allowDot) {
+    const i = v.indexOf(".");
+    if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/\./g, "");
+  }
+  if (v !== raw) {
+    const pos = Math.min(v.length, el.selectionStart == null ? v.length : el.selectionStart);
+    el.value = v;
+    try { el.setSelectionRange(pos, pos); } catch (e) {}
+  }
+  return v;
+}
+/* 분 칸에 두 자리(10~60)를 치면 초 칸으로 자동 이동 — 두 칸 입력 때 손으로 옮기지 않게 */
+function autoAdvanceTime(t) {
+  if (!t.dataset || t.dataset.u !== "min") return;
+  const row = t.closest(".sr");
+  if (!row) return;
+  const sec = row.querySelector('[data-u="sec"]');
+  if (!sec || sec.value !== "") return;
+  const mv = +t.value || 0;
+  if (t.value.length >= 2 && mv >= 10 && mv <= 60) {
+    setTimeout(() => {
+      if (document.activeElement !== t) return;
+      sec.focus();
+      try { sec.select(); } catch (e) {}
+    }, 30);
+  }
+}
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.id === "guideQ") return;
@@ -4814,8 +5179,11 @@ document.addEventListener("input", (e) => {
       if (t.dataset.u && parts[2] === "r") {
         const v = readPair(t.closest(".rec-set"));
         if (v !== null) s.r = v;
+        autoAdvanceTime(t);
       } else {
-        s[parts[2]] = t.value === "" ? "" : +t.value;
+        const v = sanitizeNumInput(t, parts[2] === "w");
+        if (v === "" || v === "-") s[parts[2]] = "";
+        else s[parts[2]] = parts[2] === "w" ? clamp(+v, 0, MAX_KG) : clamp(Math.round(+v) || 0, 0, MAX_REPS);
       }
     }
     return;
@@ -4825,19 +5193,25 @@ document.addEventListener("input", (e) => {
     const en = recordDraft.entries[+parts[0]];
     if (en) {
       en.cardio = en.cardio || {};
-      en.cardio[parts[1]] = t.value === "" ? 0 : +t.value;
+      const raw = sanitizeNumInput(t, false);
+      en.cardio[parts[1]] = raw === "" ? 0 : Math.max(0, Math.round(+raw) || 0);
       if (parts[1] === "minutes") {
         en.cardio.kcalEdited = false;
         en.cardio.kcal = cardioKcal(EX_BY_ID[en.exId], en.cardio);
       }
       if (parts[1] === "kcal") en.cardio.kcalEdited = true;
+      syncRecordKcal();
+      const kEl = $("#recKcal");
+      if (kEl) kEl.textContent = fmtNum(recordDraft.kcal) + "kcal";
     }
     return;
   }
   if (recordDraft && t.dataset && t.dataset.rf) {
     const k = t.dataset.rf;
-    if (k === "duration") recordDraft.duration = t.value === "" ? 0 : +t.value;
+    if (k === "duration") recordDraft.duration = t.value === "" ? 0 : Math.max(0, Math.round(+t.value) || 0);
     else if (k === "title") recordDraft.title = t.value;
+    else if (k === "date") recordDraft.__date = t.value;
+    else if (k === "time") recordDraft.__time = t.value;
     return;
   }
   if (t.dataset && t.dataset.cz && state.session) {
@@ -4845,8 +5219,9 @@ document.addEventListener("input", (e) => {
     if (!en) return;
     if (!en.cardio) en.cardio = czDefault(EX_BY_ID[en.exId]);
     const k = t.dataset.cz, sc = t.dataset.scope;
-    const num = t.value === "" ? "" : +t.value;
-    if (k === "kcal") { en.cardio.kcal = +t.value || 0; en.cardio.kcalEdited = true; }
+    const raw = sanitizeNumInput(t, true);
+    const num = (raw === "" || raw === "-") ? "" : clamp(+raw, 0, 999);
+    if (k === "kcal") { en.cardio.kcal = +num || 0; en.cardio.kcalEdited = true; }
     else if (sc === "low" || sc === "high") { en.cardio[sc] = en.cardio[sc] || {}; en.cardio[sc][k] = num; }
     else en.cardio[k] = num;
     saveState();
@@ -4864,14 +5239,29 @@ document.addEventListener("input", (e) => {
       const v = readPair(t.closest(".sr"));
       if (v === null) return;
       s.r = v;
+      autoAdvanceTime(t);
     } else {
-      s[t.dataset.f] = t.value === "" ? "" : +t.value;
+      const raw = sanitizeNumInput(t, t.dataset.f === "w");
+      if (raw === "" || raw === "-") s[t.dataset.f] = "";
+      else s[t.dataset.f] = t.dataset.f === "w" ? clamp(+raw, 0, MAX_KG) : clamp(Math.round(+raw) || 0, 0, MAX_REPS);
     }
     s.t = true;
     saveState();
     updateSessionNumbers();
   }
 });
+/* 버튼(✔·×·저장 등)을 누른 직후에는 입력칸의 change/focusout이 뒤따라와도 팝업을 띄우지 않는다.
+   iOS는 버튼 탭에서 relatedTarget을 주지 않아 popup이 ✔ 클릭을 가로지었음. */
+let lastActPointerAt = 0;
+document.addEventListener("pointerdown", (e) => {
+  const a = e.target && e.target.closest && e.target.closest("[data-act]");
+  if (a) lastActPointerAt = Date.now();
+}, true);
+document.addEventListener("touchstart", (e) => {
+  const a = e.target && e.target.closest && e.target.closest("[data-act]");
+  if (a) lastActPointerAt = Date.now();
+}, { capture: true, passive: true });
+function actGuard() { return Date.now() - lastActPointerAt < 500; }
 /* 무게·횟수·시간을 고치고 입력칸에서 빠지면 ‘뒤 세트 일괄 적용’ 팝업 */
 function fireBulk(t, force) {
   if (!(t.dataset && t.dataset.f && t.dataset.ex && state.session)) return;
@@ -4889,47 +5279,84 @@ function fireBulk(t, force) {
   if (nowV === null) return;
   const prev = t.dataset.old;
   if (prev === undefined || +prev === +nowV) return;
+  const restN = en.sets.slice(i + 1).filter(s => !s.done).length;
+  if (!restN) return;
   const sheet = $("#sheet");
   if (!force && sheet && sheet.classList.contains("on")) return;
-  openBulkSheet({ ex: en.exId, i, field: f, value: nowV, count: en.sets.length - i - 1 });
+  if (!force && actGuard()) return;
+  t.dataset.old = String(nowV);
+  openBulkSheet({ ex: en.exId, i, field: f, value: nowV, count: restN });
+}
+/* 같은 줄(무게↔횟수, 분↔초)로 옮겨 가는 중이면 팝업을 미룬다 — 분·초와 무게·횟수 동작을 통일 */
+function scheduleBulk(t) {
+  const row = t.closest(".sr");
+  setTimeout(() => {
+    if (row && row.contains(document.activeElement)) return;
+    if (actGuard()) return;
+    fireBulk(t);
+  }, 60);
 }
 document.addEventListener("change", (e) => {
   const t = e.target;
   if (!(t.dataset && t.dataset.f && t.dataset.ex && state.session)) return;
-  if (t.dataset.u) {
-    /* 분·초 두 칸: 같은 줄의 다른 칸으로 옳기는 중이면 팝업을 미룬다(focusout에서 다시 판단) */
-    const row = t.closest(".sr");
-    setTimeout(() => {
-      if (row && row.contains(document.activeElement)) return;
-      fireBulk(t);
-    }, 40);
-    return;
+  /* 상한을 넘은 값은 입력칸에도 보정해서 보여 준다 (3350 → 500) */
+  if (!t.dataset.u) {
+    const en = state.session.entries.find(x => x.exId === t.dataset.ex);
+    const s = en && en.sets[+t.dataset.i];
+    if (s) {
+      const cur = s[t.dataset.f];
+      if (cur !== "" && cur !== undefined && +t.value !== +cur) t.value = String(cur);
+    }
   }
-  fireBulk(t);
+  scheduleBulk(t);
 });
 document.addEventListener("focusout", (e) => {
   const t = e.target;
-  if (!(t.dataset && t.dataset.u && t.dataset.f && t.dataset.ex && state.session)) return;
+  if (!(t.dataset && t.dataset.f && t.dataset.ex && state.session)) return;
   const row = t.closest(".sr");
   const to = e.relatedTarget;
   if (row && to && row.contains(to)) return;
   /* 버튼·링크를 누르려는 순간에는 팝업으로 방해하지 않는다 */
   if (to && to.closest && to.closest("[data-act]")) return;
-  setTimeout(() => fireBulk(t), 0);
+  setTimeout(() => {
+    if (actGuard()) return;
+    fireBulk(t);
+  }, 60);
 });
 document.addEventListener("focusin", (e) => {
   const t = e.target;
-  if (t.matches && t.matches("input[data-f],input[data-cz]")) setTimeout(() => {
-    /* 20ms 뒤 이미 다른 칸으로 옮겨 갔으면 포커스를 빼앗지 않는다 */
-    if (document.activeElement !== t) return;
+  /* 포커스 순간에 기존 값을 통째로 선택 — 이어 치면 새 값으로 바뀐다(3350 방지) */
+  if (t.matches && t.matches("input[data-f],input[data-cz],input[data-rs],input[data-rc]")) {
     try { t.select(); } catch (err) {}
-  }, 20);
+  }
   if (t.dataset && t.dataset.f && t.dataset.ex && state.session) {
     const en = state.session.entries.find(x => x.exId === t.dataset.ex);
     const s = en && en.sets[+t.dataset.i];
-    if (s && !t.dataset.u) t.dataset.old = s[t.dataset.f];
+    if (s) {
+      if (t.dataset.u) t.dataset.old = String(Math.max(0, Math.round(+s.r || 0)));
+      else t.dataset.old = String(s[t.dataset.f] === "" || s[t.dataset.f] === undefined ? "" : +s[t.dataset.f]);
+    }
     if (state.session.active !== t.dataset.ex) { state.session.active = t.dataset.ex; updateNowbar(); }
   }
+  /* iOS 숫자 키패드에는 '완료' 키가 없어 대신 띄우는 버튼 */
+  const kb = $("#kbDone");
+  if (kb && t.matches && t.matches("input[data-f],input[data-rs],input[data-cz],input[data-rc]")) kb.hidden = false;
+});
+let kbDoneTimer = null;
+document.addEventListener("focusout", (e) => {
+  const t = e.target;
+  if (!(t.matches && t.matches("input[data-f],input[data-rs],input[data-cz],input[data-rc]"))) return;
+  clearTimeout(kbDoneTimer);
+  kbDoneTimer = setTimeout(() => {
+    const a = document.activeElement;
+    if (a && a.matches && a.matches("input")) return;
+    const kb = $("#kbDone");
+    if (kb) kb.hidden = true;
+  }, 150);
+});
+/* 첫 제스처에서 오디오를 열어 둔다 — 휴식 종료 비프음이 iOS에서도 난다 */
+["pointerdown", "touchstart", "keydown"].forEach(ev => {
+  document.addEventListener(ev, () => { ensureAudio(); }, { once: true, passive: true });
 });
 $("#scrim").addEventListener("click", closeSheet);
 $("#importFile").addEventListener("change", (e) => {
@@ -4937,11 +5364,7 @@ $("#importFile").addEventListener("change", (e) => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    const res = importFromText(String(reader.result || ""));
-    if (!res.ok) { toast("가져오지 못했어요 — " + res.error); return; }
-    closeSheet();
-    go("home");
-    toast(nameHonorific() + " 데이터 " + res.records + "건을 가져왔어요" + (res.unknown ? " · 모르는 종목 " + res.unknown + "개 제외" : ""));
+    guardedImport(String(reader.result || ""));
   };
   reader.onerror = () => toast("파일을 읽지 못했어요");
   reader.readAsText(file);
