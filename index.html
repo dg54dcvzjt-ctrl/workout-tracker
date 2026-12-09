@@ -5933,7 +5933,7 @@ function gistSectionHTML() {
     '<div class="sec-s">비공개 Gist · 어느 기기에서든 같은 기록으로 복원</div></div>' +
     '<span class="pill ' + (on ? "green" : "line") + '"><i class="dot"></i>' + (on ? "연결됨" : "미연결") + "</span></div>" +
     '<div class="card pad" style="box-shadow:none;background:var(--surface2);border-color:var(--line2)">' +
-      '<div class="rec-field"><span class="k">GitHub PAT</span><input type="password" id="gistToken" autocomplete="off" placeholder="' + (s.token ? "저장됨 · 바꾸려면 새 토큰 입력" : "ghp_... (gist 권한)") + '"></div>' +
+      '<div class="rec-field"><span class="k">GitHub PAT</span><input type="password" id="gistToken" autocomplete="off" placeholder="' + (s.token ? "저장됨 · 바꾸려면 새 토큰 입력" : "Personal access token (gist 권한)") + '"></div>' +
       '<div class="rec-field"><span class="k">Gist ID</span><input type="text" id="gistId" autocomplete="off" value="' + escHtml(s.gistId || "") + '" placeholder="비우면 새로 만듦"></div>' +
       '<div class="toggle" style="border-bottom:0;padding-bottom:2px"><span>자동 백업 <span class="tiny">(저장할 때마다)</span></span>' +
         '<button class="switch ' + (s.auto ? "on" : "") + '" data-act="gistauto" aria-label="자동 백업"><i></i></button></div>' +
