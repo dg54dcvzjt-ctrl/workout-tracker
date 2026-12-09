@@ -3904,7 +3904,7 @@ function loadRoutine(id) {
   };
   saveState(true);
   go("workout");
-  toast("내 루틴 '" + rt.name + "'을(를) 불러왔어요 · 종목을 확인하고 시작하세요");
+  toast("내 루틴 '" + rt.name + "'을 불러왔어요 · 종목을 확인하고 시작하세요");
 }
 let rtSaveFolder = "personal";
 function openRoutineSave() {
@@ -3942,7 +3942,7 @@ function saveRoutineFromSession() {
   saveState(true);
   closeSheet();
   render();
-  toast("'" + name + "'을(를) " + folderLabel(rtSaveFolder) + "에 저장했어요");
+  toast("'" + name + "' 루틴을 " + folderLabel(rtSaveFolder) + "에 저장했어요");
 }
 function deleteRoutine(id) {
   const rt = routineOf(id);
@@ -4989,7 +4989,7 @@ function saveRecordAsRoutine(recId) {
   state.routines.unshift({ id: "rt-" + Date.now(), name: (rec.title || "내 루틴").slice(0, 30), at: isoOf(appNow()), entries });
   state.routines = state.routines.slice(0, 30);
   saveState(true);
-  toast("'" + rec.title + "'을(를) 내 루틴으로 저장했어요");
+  toast("'" + rec.title + "' 루틴을 저장했어요");
 }
 
 /* ---------- JSON 텍스트 백업 (복사 / 붙여넣기) ---------- */
@@ -5843,7 +5843,7 @@ function savePromptRoutine() {
   const folder = rtPromptFolder;
   state.rtFolder = folder;
   saveState(true);
-  toast("'" + name + "'을(를) " + folderLabel(folder) + "에 저장했어요");
+  toast("'" + name + "' 루틴을 " + folderLabel(folder) + "에 저장했어요");
   finishRoutinePrompt();
 }
 /* =========================================================
@@ -5933,8 +5933,8 @@ function gistSectionHTML() {
     '<div class="sec-s">비공개 Gist · 어느 기기에서든 같은 기록으로 복원</div></div>' +
     '<span class="pill ' + (on ? "green" : "line") + '"><i class="dot"></i>' + (on ? "연결됨" : "미연결") + "</span></div>" +
     '<div class="card pad" style="box-shadow:none;background:var(--surface2);border-color:var(--line2)">' +
-      '<div class="rec-field"><span class="k">GitHub PAT</span><input type="password" id="gistToken" autocomplete="off" placeholder="' + (s.token ? "저장됨 · 바꾸려면 새 토큰 입력" : "Personal access token (gist 권한)") + '"></div>' +
-      '<div class="rec-field"><span class="k">Gist ID</span><input type="text" id="gistId" autocomplete="off" value="' + escHtml(s.gistId || "") + '" placeholder="비우면 새로 만듦"></div>' +
+      '<div class="rec-field wide"><span class="k">GitHub PAT</span><input type="password" id="gistToken" autocomplete="off" placeholder="' + (s.token ? "저장됨 · 바꾸려면 새 토큰 입력" : "Personal access token (gist 권한)") + '"></div>' +
+      '<div class="rec-field wide"><span class="k">Gist ID</span><input type="text" id="gistId" autocomplete="off" value="' + escHtml(s.gistId || "") + '" placeholder="비우면 새로 만듦"></div>' +
       '<div class="toggle" style="border-bottom:0;padding-bottom:2px"><span>자동 백업 <span class="tiny">(저장할 때마다)</span></span>' +
         '<button class="switch ' + (s.auto ? "on" : "") + '" data-act="gistauto" aria-label="자동 백업"><i></i></button></div>' +
       '<div style="display:flex;gap:6px;margin-top:8px">' +
@@ -6132,7 +6132,7 @@ function saveCustomEx() {
   if (ex && state.session) {
     ensureSession([ex], true);
     if (state.tab !== "workout") go("workout"); else preserveScroll(() => render());
-    toast("'" + item.name + "'을(를) 추가했어요");
+    toast("'" + item.name + "' 종목을 추가했어요");
   } else {
     if (state.tab !== "guide") go("guide");
     else render();
