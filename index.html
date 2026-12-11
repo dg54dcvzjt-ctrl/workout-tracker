@@ -908,6 +908,10 @@ button.hitem:active{transform:scale(.995)}
 .rtc-top{display:flex;align-items:center;gap:8px}
 .rtc-top b{flex:1;min-width:0;font-size:14.5px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rt-badge{font-size:10.5px;font-weight:700;color:var(--ink2);background:var(--surface2);border-radius:8px;padding:6px 9px;margin-top:7px;line-height:1.35}
+.rt-badge .rt-core{display:inline-flex;align-items:center;height:16px;padding:0 6px;margin-right:4px;border-radius:6px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-ink);font-weight:800;font-size:10px}
+.rtc-top .rt-core{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:7px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-ink);font-weight:800;font-size:10.5px}
+.rtc-top .rt-core.none{background:var(--surface2);color:var(--ink3)}
+.rt-badge .rt-core.none{background:var(--surface);color:var(--ink3)}
 .rtcard .rc-lines{margin-top:7px}
 .rtc-btns{display:flex;gap:6px;margin-top:10px}
 .rtc-btns button{display:flex;align-items:center;justify-content:center;gap:4px;height:44px;border-radius:12px;background:var(--surface2);border:1px solid var(--line2);font-size:11.5px;font-weight:800;color:var(--ink2);flex:none;padding:0 10px}
@@ -1114,6 +1118,24 @@ html[data-theme="dark"] .wl-hero{background:linear-gradient(135deg,#1C2128 0%,#2
 .pg-meta{font-size:10.5px;color:var(--ink3);font-weight:700;margin-top:3px}
 .pg-parts{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
 .pg-part{font-size:9.5px;font-weight:800;color:var(--ink2);background:var(--surface2);border:1px solid var(--line2);border-radius:7px;padding:2px 6px}
+.pg-part.core{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-ink);border-color:color-mix(in srgb,var(--accent) 26%,transparent)}
+.pg-part.none{color:var(--ink3)}
+/* v5.2 — 근력·유산소·스트레칭 시간 분할 · 닫기 · 더보기 */
+.split-row{display:flex;align-items:center;gap:6px;margin-top:6px;padding:0 2px;font-size:10.5px;font-weight:700;color:var(--ink2)}
+.split-row .sp{display:inline-flex;align-items:center;gap:3px;height:21px;padding:0 7px;border-radius:7px;background:var(--surface2);border:1px solid var(--line2);white-space:nowrap}
+.split-row .sp b{font-weight:800;color:var(--ink)}
+.split-row .sp.strength{color:var(--push)}
+.split-row .sp.cardio{color:var(--amber)}
+.split-row .sp.stretch{color:var(--violet)}
+.split-row .sp-edit{margin-left:auto;height:21px;padding:0 7px;border-radius:7px;background:var(--surface);border:1px solid var(--line);font-size:10px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.split-row.preview{margin-top:8px}
+.cal-otter{font-size:11px;line-height:1;filter:saturate(1.05)}
+.plan-close{display:flex;align-items:center;gap:4px;margin-left:auto;height:34px;padding:0 10px;border-radius:11px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--ink2);box-shadow:var(--shadow-sm);flex:none}
+.plan-close svg{width:13px;height:13px}
+.hpr-close{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:10.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.hpr-close svg{width:11px;height:11px}
+.hm-more{margin-top:8px}
+.rt-more{margin-top:2px}
 .pg-tip{display:flex;gap:6px;margin-top:8px;font-size:11px;line-height:1.45;color:var(--ink2);font-weight:600;background:var(--surface2);border-radius:11px;padding:8px 9px}
 .pg-tip svg{width:13px;height:13px;flex:none;margin-top:1px;color:var(--ink3)}
 .pg-lines{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:7px;font-size:10.5px;color:var(--ink3);font-weight:700}
@@ -3111,6 +3133,12 @@ function normalizeRecord(rec) {
     entries: (Array.isArray(rec.entries) ? rec.entries : []).map(normalizeEntry).filter(Boolean)
   };
   if (["easy", "ok", "hard"].indexOf(rec.feel) >= 0) o.feel = rec.feel;
+  /* v5.2 — 실시간으로 잰 근력·유산소·스트레칭 시간 (없으면 총 시간 기준으로 계산) */
+  if (rec.splitMin && typeof rec.splitMin === "object") {
+    const sp = {};
+    SPLIT_CATS.forEach(k => { if (rec.splitMin[k] !== undefined && isFinite(+rec.splitMin[k])) sp[k] = Math.max(0, Math.round(+rec.splitMin[k])); });
+    if (Object.keys(sp).length) o.splitMin = sp;
+  }
   return o;
 }
 function normalizeInbody(r) {
@@ -3151,6 +3179,12 @@ function normalizeSession(s) {
     if (!o.timer.paused) o.timer.pausedAt = null;
   }
   if (typeof s.active === "string") o.active = s.active;
+  /* v5.2 — 종류별 실측 시간 표시 (근력 → 유산소 → 스트레칭 · 일시정지) */
+  if (Array.isArray(s.splitTrace)) {
+    o.splitTrace = s.splitTrace.filter(x => x && isFinite(+x.at) && (SPLIT_CATS.indexOf(x.cat) >= 0 || x.cat === "pause"))
+      .slice(-240).map(x => ({ at: Math.round(+x.at), cat: x.cat }));
+  }
+  if (SPLIT_CATS.indexOf(s.splitCat) >= 0) o.splitCat = s.splitCat;
   /* v5 — 플로우바 휴식 상태(끝나는 시각)도 살아나게 */
   if (s.rest && typeof s.rest === "object" && +s.rest.endsAt > Date.now()) {
     o.rest = { total: clamp(Math.round(+s.rest.total || 90), 5, 600), endsAt: +s.rest.endsAt };
@@ -3202,6 +3236,101 @@ function sessionElapsedMs(s) {
   return Math.max(0, Date.now() - start - paused);
 }
 function isSessionPaused(s) { return !!sessionTimer(s).paused; }
+
+/* =========================================================
+   v5.2 · 운동 시간 3분할 (근력 · 유산소 · 스트레칭)
+   1순위: 실시간 트래킹 — 하는 종류가 바뀔 때마다 시각을 남겨 실제 시간을 잰다
+   2순위: 사후 입력 · 총 시간 직접 수정 — 근력 = 총 − 유산소 − 스트레칭
+   ========================================================= */
+const SPLIT_CATS = ["strength", "cardio", "stretch"];
+const SPLIT_LABEL = { strength: "근력", cardio: "유산소", stretch: "스트레칭" };
+function splitCatOfEntry(en) {
+  if (!en) return null;
+  const ex = EX_BY_ID[en.exId];
+  if (!ex) return null;
+  if (en.cardio || ex.style === "유산소") return "cardio";
+  if (ex.stretch) return "stretch";
+  return "strength";
+}
+/* 지금 하고 있는 종류가 바뀔 때만 시간 기록에 표시를 남긴다 (일시정지는 'pause') */
+function markSplit(cat) {
+  const s = state.session;
+  if (!s || s.phase === "plan" || !cat) return;
+  if (cat !== "pause" && SPLIT_CATS.indexOf(cat) < 0) return;
+  const now = Date.now();
+  const tr = Array.isArray(s.splitTrace) ? s.splitTrace : (s.splitTrace = []);
+  const last = tr[tr.length - 1];
+  if (last && last.cat === cat) { if (cat !== "pause") s.splitCat = cat; return; }
+  tr.push({ at: now, cat });
+  if (tr.length > 240) tr.splice(0, tr.length - 240);
+  if (cat !== "pause") s.splitCat = cat;
+  saveState();
+}
+function splitTraceSync() {
+  const s = state.session;
+  if (!s || s.phase === "plan") return;
+  if (typeof sw !== "undefined" && sw && sw.running) { markSplit(splitCatOfEntry(entryOf(sw.exId))); return; }
+  if (isSessionPaused(s)) { markSplit("pause"); return; }
+  markSplit(splitCatOfEntry(activeSessionEntry()));
+}
+/* 표시 사이의 시간을 그때 하던 종류에 더한다 (일시정지 구간은 빼고) */
+function splitTraceMs(s) {
+  s = s || state.session;
+  if (!s || !Array.isArray(s.splitTrace) || !s.splitTrace.length) return null;
+  const start = new Date(s.start).getTime();
+  const end = Date.now();
+  const out = { strength: 0, cardio: 0, stretch: 0 };
+  const tr = s.splitTrace;
+  let any = false;
+  for (let i = 0; i < tr.length; i++) {
+    const a = tr[i], b = tr[i + 1];
+    if (!a || SPLIT_CATS.indexOf(a.cat) < 0) continue;
+    const from = Math.max(+a.at || 0, i === 0 && !isNaN(start) ? start : 0);
+    const to = b ? +b.at || 0 : end;
+    if (!(to > from)) continue;
+    out[a.cat] += to - from;
+    any = true;
+  }
+  return any ? out : null;
+}
+/* 공통 계산 — 화면·기록·분석이 모두 이 함수 하나를 쓴다 */
+function resolveTimeSplit(total, cardioIn, stretchIn, hasStrength) {
+  total = Math.max(0, Math.round(+total || 0));
+  let cardio = Math.max(0, Math.round(+cardioIn || 0));
+  let stretch = Math.max(0, Math.round(+stretchIn || 0));
+  if (cardio > total) cardio = total;
+  stretch = Math.max(0, Math.min(stretch, total - cardio));
+  const strength = hasStrength ? Math.max(0, total - cardio - stretch) : 0;
+  return { total, strength, cardio, stretch };
+}
+function splitText(sp, sep) {
+  sp = sp || {};
+  return "근력 " + Math.round(sp.strength || 0) + "분" + (sep || " · ") +
+    "유산소 " + Math.round(sp.cardio || 0) + "분" + (sep || " · ") +
+    "스트레칭 " + Math.round(sp.stretch || 0) + "분";
+}
+function sessionTimeSplit(st, s) {
+  s = s || state.session;
+  if (!s) return { total: 0, strength: 0, cardio: 0, stretch: 0 };
+  const info = recordPartInfo(s);
+  const msm = splitTraceMs(s) || {};
+  const cardioIn = info.cardioMin > 0 ? info.cardioMin : Math.round((msm.cardio || 0) / 60000);
+  const stretchTrace = Math.round((msm.stretch || 0) / 60000);
+  /* 총 시간을 직접 넣은 사후 기록은 입력한 스트레칭 시간(세트 합)을 쓴다 */
+  const stretchIn = (+s.durationMin > 0) ? (info.stretchSec / 60) : (stretchTrace || info.stretchSec / 60);
+  const total = st && isFinite(+st.mins) ? st.mins : 0;
+  return resolveTimeSplit(total, cardioIn, stretchIn, info.strengthSets > 0 || (+msm.strength || 0) >= 60000);
+}
+function recordTimeSplit(rec) {
+  if (!rec) return { total: 0, strength: 0, cardio: 0, stretch: 0 };
+  const total = recordMinutes(rec);
+  const info = recordPartInfo(rec);
+  const sp = rec.splitMin && typeof rec.splitMin === "object" ? rec.splitMin : null;
+  /* 유산소는 입력한 시간이 곧 실측값 — 입력을 고치면 그 값이 따른다 */
+  const cardioIn = info.cardioMin > 0 ? info.cardioMin : (sp && isFinite(+sp.cardio) ? +sp.cardio : 0);
+  const stretchIn = sp && isFinite(+sp.stretch) ? +sp.stretch : recordStretchMin(rec);
+  return resolveTimeSplit(total, cardioIn, stretchIn, info.strengthSets > 0);
+}
 /* ▶ 를 아직 누르지 않은 대기 상태 (경과 0:00) */
 function isTimerWaiting(s) { const t = sessionTimer(s); return !!t.paused && !t.started; }
 function sessionAtISO(s) {
@@ -3682,7 +3811,7 @@ function muscleStats() {
 function rangeStats(start, end) {
   const out = {
     byMuscle: {}, totalVol: 0, totalSets: 0, stretchSets: 0, sessions: 0, kcal: 0,
-    cardioMin: 0, cardioKcal: 0, cardioCount: 0, strengthMin: 0, records: [], start, end
+    cardioMin: 0, cardioKcal: 0, cardioCount: 0, strengthMin: 0, stretchMin: 0, timeMin: 0, records: [], start, end
   };
   sortedRecords().forEach(rec => {
     const t = new Date(rec.at);
@@ -3690,15 +3819,13 @@ function rangeStats(start, end) {
     out.sessions++;
     out.kcal += rec.kcal || 0;
     out.records.push(rec);
-    let cmin = 0;
     (rec.entries || []).forEach(en => {
       const ex = EX_BY_ID[en.exId];
       if (!ex) return;
       if (ex.style === "유산소" || en.cardio) {
         const cm = en.cardio ? (+en.cardio.minutes || 0) : (en.sets || []).reduce((a, s) => a + (+s.r || 0), 0) / 60;
-        if (cm > 0) { out.cardioMin += cm; out.cardioCount++; }
+        if (cm > 0) out.cardioCount++;
         if (en.cardio) out.cardioKcal += +en.cardio.kcal || 0;
-        cmin += cm;
         return;
       }
       const sets = en.sets || [];
@@ -3717,8 +3844,12 @@ function rangeStats(start, end) {
         o.sets += sets.length * 0.5; o.vol += v * 0.5;
       });
     });
-    out.cardioMin = out.cardioMin;
-    out.strengthMin += Math.max(0, (rec.duration || 0) - cmin);
+    /* 시간은 기록·분석·화면이 모두 같은 함수로 나눈다 (v5.2) */
+    const sp = recordTimeSplit(rec);
+    out.strengthMin += sp.strength;
+    out.cardioMin += sp.cardio;
+    out.stretchMin += sp.stretch;
+    out.timeMin += sp.total;
   });
   return out;
 }
@@ -4146,7 +4277,7 @@ function routineCandidates(sels) {
 /* ---------- 기록 요약 — 부위·스트레칭·유산소 세트 배지와 종목 1줄 ---------- */
 function recordPartInfo(rec) {
   const byMuscle = {};
-  let strengthSets = 0, stretchSets = 0, cardioSets = 0, cardioMin = 0;
+  let strengthSets = 0, stretchSets = 0, cardioSets = 0, cardioMin = 0, stretchSec = 0;
   ((rec && rec.entries) || []).forEach(en => {
     const ex = EX_BY_ID[en.exId];
     if (!ex) return;
@@ -4158,14 +4289,23 @@ function recordPartInfo(rec) {
     }
     const n = (en.sets || []).length;
     if (!n) return;
-    if (ex.stretch) { stretchSets += n; return; }
+    if (ex.stretch) {
+      stretchSets += n;
+      /* 스트레칭은 시간(초) 입력 — 실제 잡은 시간을 분으로 모은다 */
+      (en.sets || []).forEach(s => { if (s && s.done === false && !s.t) return; stretchSec += Math.max(0, +s.r || 0); });
+      return;
+    }
     strengthSets += n;
     (ex.prim || []).forEach(m => { byMuscle[m] = (byMuscle[m] || 0) + n; });
     (ex.sec || []).forEach(m => { byMuscle[m] = (byMuscle[m] || 0) + n * 0.5; });
   });
   const parts = MKEYS.map(m => ({ m, sets: Math.round((byMuscle[m] || 0) * 10) / 10 }))
     .filter(x => x.sets > 0).sort((a, b) => b.sets - a.sets);
-  return { parts, strengthSets, stretchSets, cardioSets, cardioMin };
+  return { parts, strengthSets, stretchSets, cardioSets, cardioMin, stretchSec };
+}
+function recordStretchMin(rec) {
+  const info = recordPartInfo(rec);
+  return info.stretchSec / 60;
 }
 function recordMinutes(rec) {
   const d = +((rec && rec.duration) || 0);
@@ -4761,8 +4901,22 @@ function homeRowHTML(m, B) {
     "</div>" +
     "</div>";
 }
+function homeRowsSorted(B) {
+  /* v5.2 — 부하율이 낮은(오늘 운동하기 좋은) 부위부터 */
+  return MKEYS.slice().sort((a, b) => (effPctOf(B, a) - effPctOf(B, b)) || (MKEYS.indexOf(a) - MKEYS.indexOf(b)));
+}
+let hmMoreOpen = false;
 function homeRowsHTML(B) {
-  return MKEYS.map(m => homeRowHTML(m, B)).join("");
+  const list = homeRowsSorted(B);
+  const vis = hmMoreOpen ? list : list.slice(0, 3);
+  return vis.map(m => homeRowHTML(m, B)).join("");
+}
+function homeMoreHTML() {
+  const rest = MKEYS.length - 3;
+  if (rest <= 0) return "";
+  return '<button class="pg-more hm-more" data-act="hmmore" aria-expanded="' + (hmMoreOpen ? "true" : "false") + '">' +
+    "<span>" + (hmMoreOpen ? "접기 ▴" : "더보기 ▾") + "</span>" +
+    (hmMoreOpen ? "" : '<span class="num">' + rest + "개 더</span>") + "</button>";
 }
 function homeSelectedRowHTML(B) {
   const sel = state.homeSel || [];
@@ -4801,6 +4955,7 @@ function renderHome() {
         "</div>" +
         heatLegend() +
         '<div class="hm-rows" id="hmRows">' + homeRowsHTML(B) + "</div>" +
+        homeMoreHTML() +
         '<div class="hm-foot tiny"><span>행을 누르면 <b>오늘 운동할 부위</b>로 체크 · 오른쪽 상태를 누르면 그 부위 부하율만 보정돼요</span></div>' +
         '<button class="map-tip" style="width:100%;text-align:left" data-act="maphelp">' + IC.info +
           "<span>부위를 누르면 부하 상세 · 그 부위 과거 루틴으로 바로 갈 수 있어요</span>" + IC.chev + "</button>" +
@@ -4866,7 +5021,8 @@ function homeRecHTML(rec) {
   return '<section class="sec">' +
     '<div class="card hp-rec">' +
       '<div class="hpr-top"><span class="k">✨ 오늘의 추천</span>' +
-        '<span class="pill line num">' + (mins.stretch ? "스트레칭 " + mins.stretch + "분 · " : "") + (mins.strength ? "근력 " + mins.strength + "분 · " : "") + (mins.cardio ? "유산소 " + mins.cardio + "분" : "") + "</span></div>" +
+        '<span class="pill line num">' + (mins.stretch ? "스트레칭 " + mins.stretch + "분 · " : "") + (mins.strength ? "근력 " + mins.strength + "분 · " : "") + (mins.cardio ? "유산소 " + mins.cardio + "분" : "") + "</span>" +
+        '<button class="hpr-close" data-act="homerecclose" aria-label="오늘의 추천 닫기">' + IC.close + " 닫기</button></div>" +
       '<div class="hpr-why">' + (rec.reason || []).map(l => '<div class="ln">' + escHtml(l) + "</div>").join("") + "</div>" +
       '<div class="hpr-list">' + rows + "</div>" +
       '<button class="btn primary block" style="margin-top:12px" data-act="hpstart">▶ 이 루틴으로 운동 시작</button>' +
@@ -5334,6 +5490,9 @@ function enterActivePhase() {
     t.started = true;
   }
   state.planOpen = [];
+  /* v5.2 — 첫 종목 종류부터 실측 시간 기록 시작 */
+  s.splitTrace = [{ at: Date.now(), cat: splitCatOfEntry(s.entries[0]) || "strength" }];
+  if (s.splitTrace[0].cat !== "pause") s.splitCat = s.splitTrace[0].cat;
   saveState(true);
   render();
   toast("운동을 시작했어요 · 타이머가 흐르고 있어요");
@@ -5352,7 +5511,7 @@ function estimatedMinutes(doneSets, cardioMin) {
 }
 function sessionStats() {
   const s = state.session;
-  if (!s) return { vol: 0, sets: 0, done: 0, total: 0, mins: 0, kcal: 0, cardioMin: 0, cardioKcal: 0, strengthMin: 0, timeSec: 0 };
+  if (!s) return { vol: 0, sets: 0, done: 0, total: 0, mins: 0, kcal: 0, cardioMin: 0, cardioKcal: 0, strengthMin: 0, stretchMin: 0, split: { total: 0, strength: 0, cardio: 0, stretch: 0 }, timeSec: 0 };
   let vol = 0, sets = 0, done = 0, cardioMin = 0, ckcal = 0, timeSec = 0;
   s.entries.forEach(en => {
     const ex = EX_BY_ID[en.exId];
@@ -5380,9 +5539,13 @@ function sessionStats() {
   const est = estimatedMinutes(done || sets, cardioMin);
   const mins = (+s.durationMin > 0) ? Math.round(+s.durationMin)
              : (measured >= 2 ? measured : Math.max(measured, est));
-  const strengthMin = Math.max(0, mins - cardioMin);
-  const kcal = Math.round(strengthMin * 4.9 + vol * 0.02 + ckcal);
-  return { vol, sets, done, total, mins, kcal, cardioMin, cardioKcal: Math.round(ckcal), strengthMin, timeSec };
+  /* 근력 · 유산소 · 스트레칭을 한 함수(공통)로 나눈다 — 기록·분석과 같은 숫자 */
+  const split = sessionTimeSplit({ mins }, s);
+  const strengthMin = split.strength;
+  const stretchMin = split.stretch;
+  const cardioOnly = split.cardio;
+  const kcal = Math.round(strengthMin * 4.9 + stretchMin * 1.6 + vol * 0.02 + ckcal);
+  return { vol, sets, done, total, mins, kcal, cardioMin: cardioOnly, cardioKcal: Math.round(ckcal), strengthMin, stretchMin, split, timeSec };
 }
 function noteOf(exId) {
   const ex = EX_BY_ID[exId];
@@ -5709,8 +5872,15 @@ function routineLibraryHTML(limit) {
    ========================================================= */
 function renderWorkoutIdle() {
   const folder = state.rtFolder === "class" ? "class" : "personal";
-  const list = routinesIn(folder);
+  const all = routinesIn(folder);
+  /* v5.2 — 실시간 부하율이 낮은(오늘 하기 좋은) 루틴부터, 기본은 상위 2개만 */
+  const list = all.slice().sort((a, b) => (routineLoadScore(a.entries) - routineLoadScore(b.entries)) ||
+    String(b.at || "").localeCompare(String(a.at || "")));
+  const more = !!rtMoreOpen[folder];
+  const shown = more ? list : list.slice(0, 2);
   const counts = routineCounts();
+  const pgList = PROGRAMS.slice().sort((a, b) => (programLoadScore(a) - programLoadScore(b)) || (a.min - b.min));
+  const pgShown = pgMoreOpen ? pgList : pgList.slice(0, 2);
 
   $("#main").innerHTML = '<div class="fadein">' +
     '<section class="sec" style="margin-top:8px">' +
@@ -5724,34 +5894,42 @@ function renderWorkoutIdle() {
       "</div>" +
     "</section>" +
 
-    (state.session ? '<section class="sec"><button class="btn accent block" data-act="go" data-tab="workout">' + IC.play + " 진행 중인 운동 이어하기</button></section>" : "") +
+    (state.session ? '<section class="sec"><button class="btn accent block" data-act="' + (state.session.phase === "plan" ? "reopenplan" : "go") + '" data-tab="workout">' + IC.play + " 진행 중인 운동 이어하기</button></section>" : "") +
 
     '<section class="sec">' +
       '<div class="sec-h"><div><div class="sec-t">내 루틴</div>' +
-        '<div class="sec-s num">수업 ' + counts[0] + " · 개인운동 " + counts[1] + " · 자세·기구 팁 포함</div></div>" +
+        '<div class="sec-s num">수업 ' + counts[0] + " · 개인운동 " + counts[1] + " · 오늘 하기 좋은 순</div></div>" +
         '<button class="tiny" style="font-weight:800;color:var(--ink2)" data-act="routinenew">' + IC.plus + " 새 루틴</button></div>" +
       '<div class="rt-folders small">' + RT_FOLDERS.map(f =>
         '<button class="' + (f.key === folder ? "on" : "") + '" data-act="rtfolder" data-v="' + f.key + '">' + f.label +
         '<span class="num">' + (f.key === "class" ? counts[0] : counts[1]) + "</span></button>").join("") + "</div>" +
       '<div class="rtcards" style="margin-top:10px">' +
-        (list.length ? list.map(routineCardHTML).join("")
+        (shown.length ? shown.map(routineCardHTML).join("")
           : '<div class="empty slim"><div class="e-ico">🗂</div>' + folderLabel(folder) +
             "이 비어 있어요<br>새 루틴을 만들거나 운동을 저장할 때 뜨는 팝업으로 담아 보세요</div>") +
+        (all.length > 2
+          ? '<button class="pg-more rt-more" data-act="rtmore" aria-expanded="' + (more ? "true" : "false") + '"><span>' +
+              (more ? "접기 ▴" : "더보기 ▾") + "</span>" + (more ? "" : '<span class="num">' + (all.length - 2) + "개 더</span>") + "</button>"
+          : "") +
       "</div>" +
     "</section>" +
 
     '<section class="sec">' +
       '<div class="sec-h"><div><div class="sec-t">글로벌 추천 프로그램</div>' +
-        '<div class="sec-s">ACSM · NSCA 가이드라인 기반 8종 · 바벨 고중량 제외</div></div>' +
+        '<div class="sec-s">ACSM · NSCA 기반 8종 · 오늘 하기 좋은 순</div></div>' +
         '<span class="pill line">8</span></div>' +
-      programsHTML() +
+      programsHTML(pgShown) +
+      (pgList.length > 2
+        ? '<button class="pg-more" data-act="pgmore" aria-expanded="' + (pgMoreOpen ? "true" : "false") + '"><span>' +
+            (pgMoreOpen ? "접기 ▴" : "더보기 ▾") + "</span>" + (pgMoreOpen ? "" : '<span class="num">' + (pgList.length - 2) + "개 더</span>") + "</button>"
+        : "") +
     "</section>" +
     '<div class="tagline">' + IC.info + " 프로그램은 머신·케이블·덤벨·맨몸 종목으로만 구성했어요 · 바로 시작하거나 내 루틴으로 복사" +
     "</div>";
   updateFlowbar();
 }
 
-/* + 빈 운동 시작 */
+/* + 빈 운동 시작 — 누르자마자 종목 고르기 창으로 직행 (v5.2) */
 function startEmptySession() {
   if (state.session && (state.session.entries || []).length) {
     go("workout");
@@ -5764,13 +5942,23 @@ function startEmptySession() {
     date: ymd(now),
     phase: "plan",
     title: "빈 운동",
+    blank: true,
     timer: { paused: true, pausedMs: 0, pausedAt: isoOf(now), started: false },
     entries: []
   };
   state.planOpen = [];
+  planClosedView = false;
   saveState(true);
   go("workout");
-  setTimeout(() => openPicker("전체"), 320);
+  /* 종목을 고르지 않고 닫으면 빈 운동을 버리고 이전 루틴 목록으로 돌아간다 */
+  openPicker("전체", null, { onClose: () => {
+    const s = state.session;
+    if (!s || !s.blank || (s.entries || []).length) return;
+    state.session = null;
+    state.planOpen = [];
+    saveState(true);
+    if (state.tab === "workout") { render(); window.scrollTo(0, 0); }
+  } });
 }
 
 
@@ -5841,6 +6029,7 @@ function renderPlan() {
         '<div class="ph-l"><div class="ph-t">' + (s.routineEditId ? "루틴 구성" : "종목 확정") + '</div>' +
           '<div class="ph-s num">' + total + "종목 · " + (estimated > 0 ? "예상 약 " + Math.round(estimated / 5) * 5 + "분" : "시간 자동") + "</div></div>" +
         (s.routineEditId ? '' : '<button class="sb" data-act="sessionmeta"><span class="k">운동 날짜</span><b class="v num">' + dLabel + "</b></button>") +
+        '<button class="plan-close" data-act="planclose" aria-label="종목 확정 닫고 기본 화면으로">' + IC.close + "<span>닫기</span></button>" +
       "</div>" +
       '<div class="plan-tip">' + IC.info + "<span>종목 줄을 탭하면 세트·무게를 살짝 열어 고칠 수 있어요</span></div>" +
     "</div>" +
@@ -5884,6 +6073,12 @@ function renderPlan() {
 /* =========================================================
    운동하기 — 2) active: 기록 화면
    ========================================================= */
+function splitRowHTML(sp) {
+  sp = sp || {};
+  return SPLIT_CATS.map(k => '<span class="sp ' + k + '" data-split="' + k + '">' + SPLIT_LABEL[k] +
+    ' <b class="num">' + Math.round(+sp[k] || 0) + "</b>분</span>").join("") +
+    '<button class="sp-edit" data-act="sessionmeta">시간 수정</button>';
+}
 function renderActive() {
   const s = state.session;
   const st = sessionStats();
@@ -5900,6 +6095,7 @@ function renderActive() {
         '<div class="cell"><div class="k">예상 소모</div><div class="v num" id="sumKcal">' + fmtNum(st.kcal) + "<small>kcal</small></div></div>" +
         '<div class="cell"><div class="k">경과</div><div class="v num" id="sumMin">' + (+s.durationMin > 0 ? st.mins + "분" : fmtClock(sessionElapsedMs(s))) + "</div></div>" +
       "</div>" +
+      '<div class="split-row num" id="splitRow">' + splitRowHTML(st.split) + "</div>" +
       '<div class="sess-bar">' +
         '<button class="sb" data-act="sessionmeta"><span class="k">운동 날짜</span><b class="v num">' + dLabel + "</b></button>" +
         '<button class="sb" data-act="sessionmeta"><span class="k">총 운동시간</span><b class="v num">' + (+s.durationMin > 0 ? s.durationMin + "분 · 직접" : (st.mins > 0 ? st.mins + "분" : "자동")) + "</b></button>" +
@@ -5924,13 +6120,58 @@ function renderActive() {
   document.body.classList.remove("plan-on");
   updateNowbar();
 }
+/* v5.2 — 닫기를 누른 뒤에는 루틴 목록(기본 화면)으로. 새로고침하면 다시 종목 확정 화면 */
+let planClosedView = false;
+let planClosedRef = null;
+function isPlanClosed(s) { return !!(s && s.phase === "plan" && planClosedView && planClosedRef === s); }
 function renderWorkout() {
   const s = state.session;
   if (!s) return renderWorkoutIdle();
-  if (s.phase === "plan") return renderPlan();
+  if (s.phase === "plan") return isPlanClosed(s) ? renderWorkoutIdle() : renderPlan();
   return renderActive();
 }
 
+/* 종목 확정 화면 닫기 — 담은 종목은 그대로 두고 기본 화면(루틴 목록)으로 */
+function closePlanView() {
+  const s = state.session;
+  if (!s) { go("workout"); return; }
+  if (s.routineEditId) { exitRoutineEdit(); return; }
+  if (!(s.entries || []).length) {
+    state.session = null;
+    state.planOpen = [];
+    planClosedView = false;
+    saveState(true);
+    go("workout");
+    toast("종목을 담지 않아 운동을 비웠어요");
+    return;
+  }
+  planClosedView = true;
+  planClosedRef = s;
+  render();
+  window.scrollTo(0, 0);
+  toast("기본 화면으로 돌아왔어요 · 진행 중인 운동은 그대로 있어요");
+}
+/* 하단 탭을 다시 누를 때 — 기본 화면으로 복귀 (iOS 표준) */
+function navReset(tab) {
+  if (tab === "workout") {
+    const s = state.session;
+    if (s && s.phase === "plan" && !s.routineEditId) closePlanView();
+    else { render(); window.scrollTo(0, 0); }
+    return;
+  }
+  if (tab === "home") {
+    if (state.homeRec) {
+      state.homeRec = null;
+      state.homeRecOpen = [];
+      saveState(true);
+      render();
+      window.scrollTo(0, 0);
+      toast("추천을 닫았어요");
+      return;
+    }
+  }
+  window.scrollTo(0, 0);
+}
 /* ---------- 경과 타이머 (자동 시작 · 일시정지 · timestamp 계산) ---------- */
 function toggleSessionTimer() {
   const s = state.session;
@@ -6107,7 +6348,8 @@ function cancelStopwatch() {
 let pickSel = new Set();
 let pickReplaceUid = null;
 let pickRecordId = null;
-function openPicker(catDefault, replaceUid) {
+function openPicker(catDefault, replaceUid, opts) {
+  opts = opts || {};
   pickSel = new Set();
   pickReplaceUid = replaceUid || null;
   pickRecordId = null;
@@ -6132,7 +6374,8 @@ function openPicker(catDefault, replaceUid) {
       const q = $("#pickQ");
       if (q) q.addEventListener("input", () => refreshPickList(q.value));
       pickFootLabel();
-    }
+    },
+    onClose: typeof opts.onClose === "function" ? opts.onClose : null
   });
 }
 function pickListHTML(q) {
@@ -6259,6 +6502,12 @@ function openSessionMeta() {
     body: '<div class="rec-field"><span class="k">운동 날짜</span><input type="date" id="sessDate" value="' + d + '" max="' + ymd(appNow()) + '"></div>' +
       '<div class="chips" style="padding-top:8px">' + quick + "</div>" +
       '<div class="rec-field" style="margin-top:8px"><span class="k">총 운동시간(분)</span><input type="number" inputmode="numeric" id="sessDur" value="' + (+s.durationMin > 0 ? +s.durationMin : "") + '" placeholder="' + (st.mins > 0 ? st.mins : "자동") + '"></div>' +
+      '<div class="split-row preview num" id="sessSplitPreview">' +
+        '<span class="sp strength">근력 <b class="num">' + st.split.strength + '</b>분</span>' +
+        '<span class="sp cardio">유산소 <b class="num">' + st.split.cardio + '</b>분</span>' +
+        '<span class="sp stretch">스트레칭 <b class="num">' + st.split.stretch + '</b>분</span>' +
+      "</div>" +
+      '<div class="tiny" style="margin-top:6px;line-height:1.5">총 시간을 직접 넣으면 <b>근력 = 총 시간 − 유산소 − 스트레칭</b>으로 자동 계산해요. 운동하는 동안에는 타이머와 세트 완료 시점으로 실측한 값을 써요.</div>' +
       '<div class="tiny" style="margin-top:8px;line-height:1.5">비워 두면 타이머로 잰 경과 시간' + (st.mins > 0 ? "(" + st.mins + "분)" : "") + "이 저장돼요. 타이머를 켜지 않았다면 완료한 세트·유산소로 총 시간을 추정해요. 직접 입력하면 그 값이 총 운동시간이 돼요.</div>" +
       '<div class="sec" style="margin-top:14px"><div class="sec-h" style="padding-left:0"><div class="sec-t" style="font-size:13px">타이머</div></div>' +
         '<div class="kv"><span class="muted">경과</span><b class="num">' + fmtClock(sessionElapsedMs(s)) + (+s.durationMin > 0 ? " · 직접 " + st.mins + "분" : "") + "</b></div>" +
@@ -6460,6 +6709,43 @@ function copySet(uid, i) {
 /* ---------- 완료 기록 상세 보기 · 수정 ---------- */
 let recordDraft = null, recordDraftId = null;
 let recordOrigKcal = 0, recordOrigCardio = 0;
+/* ---------- 기록의 근력·유산소·스트레칭 분할 (v5.2) ---------- */
+function recordSplitLineHTML(r) {
+  const sp = recordTimeSplit(r);
+  return '<span class="sp strength">근력 <b class="num">' + sp.strength + '</b>분</span>' +
+    '<span class="sp cardio">유산소 <b class="num">' + sp.cardio + '</b>분</span>' +
+    '<span class="sp stretch">스트레칭 <b class="num">' + sp.stretch + '</b>분</span>';
+}
+/* 총 시간을 다시 넣으면 근력 = 총 − 유산소 − 스트레칭으로 다시 계산 */
+function recordSplitFromTotal(r) {
+  const info = recordPartInfo(r);
+  const cur = recordTimeSplit(r);
+  const sp = resolveTimeSplit(+r.duration || 0, cur.cardio, cur.stretch, info.strengthSets > 0);
+  r.splitMin = { strength: sp.strength, cardio: sp.cardio, stretch: sp.stretch };
+  return sp;
+}
+/* 근력 시간만 직접 보정하면 총 시간이 그에 맞춰 따라간다 */
+function recordSplitFromStrength(r, v) {
+  const cur = recordTimeSplit(r);
+  const strength = Math.max(0, Math.round(+v || 0));
+  r.splitMin = { strength, cardio: cur.cardio, stretch: cur.stretch };
+  r.duration = strength + cur.cardio + cur.stretch;
+  return recordTimeSplit(r);
+}
+/* 화면의 숫자만 제자리에서 갱신 (입력 중인 칸은 건드리지 않는다) */
+function paintRecordSplit(r) {
+  const line = $("#recSplitLine");
+  if (line) line.innerHTML = recordSplitLineHTML(r);
+  const stEl = document.querySelector('input[data-rf="strength"]');
+  const sp = recordTimeSplit(r);
+  if (stEl && document.activeElement !== stEl && +stEl.value !== sp.strength) stEl.value = sp.strength;
+  const durEl = document.querySelector('input[data-rf="duration"]');
+  if (durEl && document.activeElement !== durEl && +durEl.value !== sp.total) durEl.value = sp.total;
+  const sum = document.querySelector('#sheetBody .rec-sum .st:nth-child(3) .v');
+  if (sum) sum.textContent = (+r.duration || 0) + "분";
+  const kEl = $("#recKcal");
+  if (kEl) kEl.textContent = fmtNum(r.kcal) + "kcal";
+}
 function escHtml(s) {
   return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -6540,6 +6826,8 @@ function renderRecordSheet(keepScroll) {
         '<div class="rec-field"><span class="k">시작 시각</span><input type="time" id="recTime" data-rf="time" value="' + time + '"></div>' +
         '<div class="rec-field"><span class="k">제목</span><input type="text" data-rf="title" value="' + escHtml(r.title) + '" maxlength="40"></div>' +
         '<div class="rec-field"><span class="k">총 시간(분)</span><input type="number" inputmode="numeric" data-rf="duration" value="' + (+r.duration || 0) + '"></div>' +
+        '<div class="rec-field"><span class="k">근력 시간(분)</span><input type="number" inputmode="numeric" data-rf="strength" value="' + recordTimeSplit(r).strength + '"></div>' +
+        '<div class="split-row num" id="recSplitLine">' + recordSplitLineHTML(r) + "</div>" +
         '<div class="rec-field"><span class="k">난이도</span><div class="seg" id="recFeel">' + feel + "</div></div>" +
       "</div>" +
       '<div class="sec" style="margin-top:14px"><div class="sec-h" style="padding-left:0"><div class="sec-t" style="font-size:13px">종목 · 세트</div>' +
@@ -6915,6 +7203,8 @@ function updateFlowbar() {
   }
   const dot = nb.querySelector(".nb-dot");
   if (dot) dot.classList.toggle("rest", st === "rest");
+  /* v5.2 — 지금 하는 종류(근력·유산소·스트레칭)가 바뀌면 실측 시간 기록에 남긴다 */
+  splitTraceSync();
   /* 지금 운동 중인 카드 강조 */
   $$(".ex-card").forEach(c => {
     const on = !!(en && c.getAttribute("data-uid") === en.uid);
@@ -6937,6 +7227,13 @@ function updateFlowbarTextOnly() {
     else timeEl.textContent = fmtClock(sessionElapsedMs(s));
   }
   if (st === "rest") paintRestText();
+  /* v5.2 — 근력·유산소·스트레칭 분도 분이 바뀔 때만 갱신 */
+  const sr = $("#splitRow");
+  if (sr) {
+    const split = sessionStats().split;
+    const key = split.strength + "/" + split.cardio + "/" + split.stretch;
+    if (sr.dataset.k !== key) { sr.innerHTML = splitRowHTML(split); sr.dataset.k = key; }
+  }
 }
 
 /* ✓ 세트 완료 — 목록의 현재 세트 자동 체크 + 휴식 모드 전환 */
@@ -6982,6 +7279,7 @@ function flowPause() {
   if (!s) return;
   const t = sessionTimer(s);
   if (t.paused) return;
+  markSplit("pause");
   t.paused = true;
   t.pausedAt = isoOf(appNow());
   clearInterval(rest.iv);
@@ -7001,6 +7299,7 @@ function flowResume() {
   t.paused = false;
   t.pausedAt = null;
   t.started = true;
+  markSplit(splitCatOfEntry(activeSessionEntry()));
   saveState(true);
   flowPaintKey = "";
   updateFlowbar();
@@ -7030,7 +7329,8 @@ function anaTabsHTML() {
 function anaSummary() {
   const W = weeklyStats();
   return '<div class="an-sum" id="anSum">' +
-    '<span class="two-min num">근력 <b>' + Math.round(W.strengthMin) + "</b>분 · 유산소 <b>" + Math.round(W.cardioMin) + "</b>분</span>" +
+    '<span class="two-min num">근력 <b>' + Math.round(W.strengthMin) + "</b>분 · 유산소 <b>" + Math.round(W.cardioMin) + "</b>분" +
+    (W.stretchMin ? " · 스트레칭 <b>" + Math.round(W.stretchMin) + "</b>분" : "") + "</span>" +
     '<span class="kick">이번 주 ' + W.sessions + "회</span></div>";
 }
 
@@ -7121,9 +7421,13 @@ function sessionReportHTML() {
   const prev = prevSamePartRecord(rec);
   const prs = sessionPRs(rec);
   const mins = recordMinutes(rec);
-  const cardioMin = Math.round(info.cardioMin);
-  const strengthMin = Math.max(0, mins - cardioMin);
+  /* v5.2 — 근력·유산소·스트레칭을 기록·화면과 같은 함수로 나눈다 */
+  const sp = recordTimeSplit(rec);
+  const cardioMin = sp.cardio;
+  const strengthMin = sp.strength;
+  const stretchMin = sp.stretch;
   const ratio = mins > 0 ? Math.round(strengthMin / mins * 100) : 0;
+  const pctOf = v => (mins > 0 ? Math.round(v / mins * 100) : 0);
   const vol = recordVolume(rec);
   const prevVol = prev ? recordVolume(prev) : 0;
   const dnum = (a, b) => (b ? Math.round((a - b) / b * 100) : null);
@@ -7164,10 +7468,11 @@ function sessionReportHTML() {
       rowCmp('세트', info.strengthSets, prev ? recordPartInfo(prev).strengthSets : 0, '세트') +
       rowCmp('시간', mins, prev ? recordMinutes(prev) : 0, '분') +
       '<div class="divider"></div>' +
-      '<div class="tiny" style="font-weight:700">근력 · 유산소 비율</div>' +
-      '<div class="sbar" style="margin-top:5px"><i style="width:' + ratio + '%;background:' + cv('--accent') + '"></i><i style="width:' + (100 - ratio) + '%;background:' + cv('--amber') + '"></i></div>' +
+      '<div class="tiny" style="font-weight:700">근력 · 유산소 · 스트레칭 비율</div>' +
+      '<div class="sbar" style="margin-top:5px"><i style="width:' + pctOf(strengthMin) + '%;background:' + cv('--accent') + '"></i><i style="width:' + pctOf(cardioMin) + '%;background:' + cv('--amber') + '"></i><i style="width:' + pctOf(stretchMin) + '%;background:' + cv('--violet') + '"></i></div>' +
       '<div class="sleg"><span><i style="background:' + cv('--accent') + '"></i>근력 ' + strengthMin + '분 ' + ratio + '%</span>' +
-        '<span><i style="background:' + cv('--amber') + '"></i>유산소 ' + cardioMin + '분</span></div>' +
+        '<span><i style="background:' + cv('--amber') + '"></i>유산소 ' + cardioMin + '분</span>' +
+        '<span><i style="background:' + cv('--violet') + '"></i>스트레칭 ' + stretchMin + '분</span></div>' +
     '</div></section>');
 
   const prRows = prs.length
@@ -7496,16 +7801,19 @@ function calendarHTML(ym, selDate) {
   for (let d = 1; d <= days; d++) {
     const date = y + "-" + pad2(m) + "-" + pad2(d);
     const n = map[date] || 0;
+    /* v5.2 — 오운완 사진까지 있으면 수달, 운동 기록만 있으면 초록 점 (한 자리 규칙) */
+    const withPhoto = !!photoOf(date);
     const cls = ["cal-d"];
-    if (n) cls.push("has");
+    if (n || withPhoto) cls.push("has");
     if (date === today) cls.push("today");
     if (date === selDate) cls.push("sel");
     const dow = (lead + d - 1) % 7;
     if (dow >= 5) cls.push("we");
-    cells += '<button class="' + cls.join(" ") + '" data-act="histday" data-v="' + date + '" aria-label="' + m + "월 " + d + "일" + (n ? " 운동 " + n + "회" : "") + '"' +
+    cells += '<button class="' + cls.join(" ") + '" data-act="histday" data-v="' + date + '" aria-label="' + m + "월 " + d + "일" +
+      (withPhoto ? " 오운완 사진" : (n ? " 운동 " + n + "회" : "")) + '"' +
       (date > today ? " disabled" : "") + ">" +
       '<span class="num">' + d + "</span>" +
-      (n ? '<i class="cal-dot"></i>' : "") +
+      (withPhoto ? '<span class="cal-otter" aria-hidden="true">🦦</span>' : (n ? '<i class="cal-dot"></i>' : "")) +
     "</button>";
   }
   const total = days + lead;
@@ -7567,6 +7875,7 @@ function historyAnalysisHTML(rec) {
       '<div class="st"><div class="k">세트</div><div class="v num">' + info.strengthSets + (info.cardioSets ? "<small>+" + info.cardioSets + "</small>" : "") + "</div></div>" +
       '<div class="st"><div class="k">시간</div><div class="v num">' + mins + "<small>분</small></div></div>" +
     "</div>" +
+    '<div class="split-row num" style="justify-content:center;margin-top:8px">' + recordSplitLineHTML(rec) + "</div>" +
     (sh.total > 0
       ? '<div class="ha-radar"><div class="radar-wrap">' + radarSVG([{ values: sh.share, color: cv("--accent"), fill: "color-mix(in srgb, var(--accent) 16%, transparent)" }]) + "</div>" +
         '<div class="radar-legend">' + top.map(m => MUSCLES[m].short + " " + sh.share[m] + "%").join(" · ") + "</div></div>"
@@ -7642,7 +7951,7 @@ function renderHistory() {
             ? '<div class="hlist">' + monthRecs.map(recordListItemHTML).join("") + "</div>"
             : '<div class="empty" style="padding:30px 14px"><div class="e-ico">📅</div>이 달은 운동 기록이 없어요<br>다른 달로 넘겨서 찾아볼 수 있어요</div>') +
         "</section>") +
-    '<div class="tagline">' + IC.info + " 오운완 사진은 이 기기 브라우저에만 저장돼요</div>" +
+    '<div class="tagline">' + IC.info + " 🦦 는 오운완 사진까지 남긴 날 · 사진은 이 기기 브라우저에만 저장돼요</div>" +
   "</div>";
   updateFlowbar();
 }
@@ -7780,6 +8089,43 @@ function routineTipsHTML(rt) {
       "</div>";
   }).join("");
 }
+/* ---------- v5.2 루틴 핵심 부위 자동 분석 + 오늘 부하 기반 정렬 ---------- */
+let rtMoreOpen = { class: false, personal: false };
+function routineShare(entries) {
+  const byMuscle = {};
+  (entries || []).forEach(en => {
+    const ex = EX_BY_ID[en.exId];
+    if (!ex || en.cardio || ex.style === "유산소") return;
+    const sets = Math.max(1, (en.sets || []).length);
+    /* 스트레칭은 보조 세트로 약하게 친다 — 근력 세트 중심으로 핵심 부위가 잡히게 */
+    const w = sets * (ex.stretch ? 0.4 : 1);
+    (ex.prim || []).forEach(m => { byMuscle[m] = (byMuscle[m] || 0) + w; });
+    (ex.sec || []).forEach(m => { byMuscle[m] = (byMuscle[m] || 0) + w * 0.3; });
+  });
+  return shareOfMuscles(byMuscle);
+}
+function routineCoreParts(entries) {
+  const sh = routineShare(entries);
+  if (!sh.total) return { keys: [], share: sh };
+  const sorted = MKEYS.slice().sort((a, b) => (sh.share[b] || 0) - (sh.share[a] || 0));
+  let keys = sorted.filter(m => (sh.share[m] || 0) >= 25).slice(0, 2);
+  if (!keys.length) keys = [sorted[0]];
+  return { keys, share: sh };
+}
+/* 오늘의 실시간 부하율로 이 루틴이 얼마나 부담인지 (낮을수록 오늘 하기 좋음) */
+function routineLoadScore(entries) {
+  const sh = routineShare(entries);
+  if (!sh.total) return 101;   // 부위를 못 잡는 루틴은 맨 뒤
+  const B = burdenAt();
+  let sum = 0, w = 0;
+  MKEYS.forEach(m => { const v = sh.share[m] || 0; if (!v) return; sum += v * effPctOf(B, m); w += v; });
+  return w ? sum / w : 101;
+}
+function routineCoreHTML(entries) {
+  const core = routineCoreParts(entries);
+  if (!core.keys.length) return '<span class="rt-core none">부위 없음</span>';
+  return core.keys.map(m => '<span class="rt-core">' + MUSCLES[m].short + '</span>').join("");
+}
 function routineCardHTML(rt) {
   const badge = recordBadgeText({ entries: rt.entries, duration: 0 });
   const lines = (rt.entries || []).slice(0, 4).map(en => {
@@ -7789,7 +8135,7 @@ function routineCardHTML(rt) {
   }).join("");
   const tipsOpen = !!(state.rtTips && state.rtTips[rt.id]);
   return '<div class="rtcard" data-rt="' + rt.id + '">' +
-    '<div class="rtc-top"><b>' + escHtml(rt.name) + '</b>' +
+    '<div class="rtc-top"><b>' + escHtml(rt.name) + '</b>' + routineCoreHTML(rt.entries) +
       '<span class="pill line num">' + (rt.entries || []).length + "종목</span></div>" +
     '<div class="rt-badge num">' + badge + "</div>" +
     (lines ? '<div class="rc-lines">' + lines + "</div>"
@@ -8250,6 +8596,16 @@ function copyProgramToRoutine(id) {
   toast("'" + p.name + "'을 내 루틴(개인운동)에 복사했어요");
 }
 let pgOpen = {};   // 프로그램 카드 아코디언 (세션 내에서만 기억)
+let pgMoreOpen = false;   // v5.2 — 글로벌 프로그램 상위 2개 + 더보기
+/* 프로그램도 같은 기준(실시간 부하율 낮은 부위)으로 오늘 하기 좋은 순서 */
+function programLoadScore(p) {
+  return routineLoadScore(programEntries(p));
+}
+function programCoreHTML(p) {
+  const core = routineCoreParts(programEntries(p));
+  if (!core.keys.length) return '<span class="rt-core none">부위 없음</span>';
+  return core.keys.map(m => '<span class="rt-core">' + MUSCLES[m].short + "</span>").join("");
+}
 function pgSetsOf(p, exId) {
   const it = (p.items || []).filter(x => x[0] === exId)[0];
   return (it && it[1]) || 3;
@@ -8257,14 +8613,17 @@ function pgSetsOf(p, exId) {
 function programCardHTML(p) {
   const entries = (p.items || []).map(it => EX_BY_ID[it[0]]).filter(Boolean);
   const open = !!pgOpen[p.id];
-  const parts = [];
+  const core = routineCoreParts(programEntries(p));
+  const allParts = [];
   const seen = {};
-  entries.forEach(e => (e.prim || []).forEach(m => { if (!seen[m]) { seen[m] = 1; parts.push(MUSCLES[m].short); } }));
+  entries.forEach(e => (e.prim || []).forEach(m => { if (!seen[m]) { seen[m] = 1; allParts.push(m); } }));
+  const others = allParts.filter(m => core.keys.indexOf(m) < 0).length;
   return '<div class="pg-card' + (open ? " open" : "") + '" data-pg="' + p.id + '">' +
     '<button class="pg-head" data-act="pgexpand" data-id="' + p.id + '" aria-expanded="' + (open ? "true" : "false") + '">' +
       '<div class="pg-top"><div class="pg-name">' + p.name + '</div><span class="pill line">' + p.level + "</span></div>" +
       '<div class="pg-meta num">' + p.src + " · " + p.min + "분 · " + entries.length + "종목</div>" +
-      '<div class="pg-parts">' + parts.slice(0, 5).map(x => '<span class="pg-part">' + x + "</span>").join("") + "</div>" +
+      '<div class="pg-parts">' + (core.keys.length ? core.keys.map(m => '<span class="pg-part core">' + MUSCLES[m].short + "</span>").join("") : '<span class="pg-part none">부위 없음</span>') +
+        (others ? '<span class="pg-part num">+' + others + "부위</span>" : "") + "</div>" +
     "</button>" +
     '<div class="pg-tip">' + IC.info + "<span>" + escHtml(p.tip) + "</span></div>" +
     '<button class="pg-more" data-act="pgexpand" data-id="' + p.id + '" aria-expanded="' + (open ? "true" : "false") + '">' +
@@ -8293,8 +8652,8 @@ function toggleProgramCard(id) {
   if (tmp.firstChild) card.replaceWith(tmp.firstChild);
   haptic(6);
 }
-function programsHTML() {
-  return '<div class="pg-list">' + PROGRAMS.map(programCardHTML).join("") + "</div>";
+function programsHTML(list) {
+  return '<div class="pg-list">' + (list || PROGRAMS).map(programCardHTML).join("") + "</div>";
 }
 /* =========================================================
    v5.1 · 오운완 사진 (IndexedDB 기기 내부 저장 · 폴라로이드 액자 합성 · 스티커 20종)
@@ -8599,7 +8958,10 @@ function photoCTAHTML(date) {
    ========================================================= */
 function go(tab) {
   const map = { routines: "workout", session: "analysis" };
-  state.tab = map[tab] || tab;
+  const next = map[tab] || tab;
+  /* 다른 탭에서 운동하기로 들어오면 종목 확정 화면을 다시 보여준다 */
+  if (next === "workout" && state.tab !== "workout" && typeof planClosedView !== "undefined") planClosedView = false;
+  state.tab = next;
   render();
   window.scrollTo(0, 0);
 }
@@ -8613,7 +8975,7 @@ function render() {
   else if (state.tab === "analysis") renderAnalysis();
   else renderGuide();
   const main = $("#main");
-  const planMode = !!(state.session && state.session.phase === "plan" && state.tab === "workout");
+  const planMode = !!(state.session && state.session.phase === "plan" && state.tab === "workout" && !isPlanClosed(state.session));
   if (main) main.classList.toggle("with-float", !!(state.session && state.session.phase !== "plan"));
   document.body.classList.toggle("plan-on", planMode);
   const planCta = $("#planCta");
@@ -8937,6 +9299,7 @@ function openSaveSummary(rec, st, estimated, prs) {
         '<div class="stat"><div class="k">소모</div><div class="v num">' + fmtNum(rec.kcal) + "<small>kcal</small></div></div>" +
       "</div>" +
       '<div class="rc-badge num" style="margin-top:10px">' + recordBadgeText(rec) + "</div>" +
+      '<div class="split-row num" style="justify-content:center;margin-top:8px">' + recordSplitLineHTML(rec) + "</div>" +
       photoCTAHTML(ymd(new Date(rec.at))) +
       ((prs && prs.length) ? '<div class="pr-celebrate">' + '<div class="confetti"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +        '<div class="prc-head">🏆 개인 최고 기록 ' + prs.length + "종목!</div>" +
         prs.slice(0, 4).map(p => '<div class="kv"><span>' + p.ex.name + '</span><b class="num">' + (p.time ? fmtSec(p.best) : p.best.toFixed(1) + "kg") + "</b></div>").join("") +
@@ -9183,6 +9546,11 @@ function doSaveSession(feel) {
   const prs = collectPRs(entries);
   const rec = { id: "r-" + Date.now(), at: sessionAtISO(), title: s.title, duration: Math.max(1, st.mins), kcal: st.kcal, entries };
   if (feel) rec.feel = feel;
+  /* v5.2 — 근력·유산소·스트레칭 실측(총 시간 직접 입력 시엔 총−유산소−스트레칭)을 기록에 남긴다 */
+  const sp = st.split;
+  if (sp && (+sp.strength || +sp.cardio || +sp.stretch)) {
+    rec.splitMin = { strength: +sp.strength || 0, cardio: +sp.cardio || 0, stretch: +sp.stretch || 0 };
+  }
   state.records.push(rec);
   state.lastRecordId = rec.id;
   state.anaSessionId = rec.id;
@@ -9200,6 +9568,8 @@ function updateSessionNumbers() {
   if (s) s.innerHTML = st.done + "<small>/" + st.total + "</small>";
   if (k) k.innerHTML = fmtNum(st.kcal) + "<small>kcal</small>";
   if (m) m.textContent = state.session && +state.session.durationMin > 0 ? st.mins + "분" : fmtClock(sessionElapsedMs(state.session));
+  const sr = $("#splitRow");
+  if (sr) sr.innerHTML = splitRowHTML(st.split);
   const durEl = document.querySelector(".sess-bar .sb:nth-child(2) .v");
   if (durEl && state.session) {
     durEl.textContent = (+state.session.durationMin > 0) ? state.session.durationMin + "분 · 직접" : (st.mins > 0 ? st.mins + "분" : "자동");
@@ -9224,7 +9594,13 @@ function updateSessionNumbers() {
 /* ---------- 이벤트 ---------- */
 document.addEventListener("click", (e) => {
   const navBtn = e.target.closest("#nav button");
-  if (navBtn) { haptic(6); go(navBtn.dataset.tab); return; }
+  if (navBtn) {
+    haptic(6);
+    const t = navBtn.dataset.tab;
+    if (t === state.tab) { navReset(t); return; }
+    go(t);
+    return;
+  }
   const el = e.target.closest("[data-act]");
   if (!el) return;
   const act = el.dataset.act;
@@ -9234,6 +9610,16 @@ document.addEventListener("click", (e) => {
 
   switch (act) {
     case "go": go(el.dataset.tab); closeSheet(); break;
+    /* v5.2 — 기본 화면 복귀 · 부위/루틴/프로그램 접기·더보기 */
+    case "homerecclose":
+      state.homeRec = null; state.homeRecOpen = []; saveState(true); render();
+      toast("추천을 닫았어요");
+      break;
+    case "hmmore": hmMoreOpen = !hmMoreOpen; render(); break;
+    case "planclose": closePlanView(); break;
+    case "reopenplan": planClosedView = false; planClosedRef = null; state.tab = "workout"; render(); window.scrollTo(0, 0); break;
+    case "rtmore": rtMoreOpen[state.rtFolder === "class" ? "class" : "personal"] = !rtMoreOpen[state.rtFolder === "class" ? "class" : "personal"]; render(); break;
+    case "pgmore": pgMoreOpen = !pgMoreOpen; render(); break;
     case "nosession": state.anaTab = "week"; go("analysis"); closeSheet(); break;
     case "gosession": {
       const rec = state.records.filter(r => r.id === state.lastRecordId)[0] || sortedRecords()[0];
@@ -10162,6 +10548,18 @@ function autoAdvanceTime(t) {
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.id === "guideQ") return;
+  /* 총 운동시간을 고칠 때 근력·유산소·스트레칭 분할을 바로 보여준다 (v5.2) */
+  if (t.id === "sessDur" && state.session) {
+    const st = sessionStats();
+    const raw = sanitizeNumInput(t, false);
+    const v = raw === "" ? 0 : Math.max(0, Math.round(+raw) || 0);
+    const sp = sessionTimeSplit({ mins: v > 0 ? v : st.mins }, state.session);
+    const pv = $("#sessSplitPreview");
+    if (pv) pv.innerHTML = '<span class="sp strength">근력 <b class="num">' + sp.strength + '</b>분</span>' +
+      '<span class="sp cardio">유산소 <b class="num">' + sp.cardio + '</b>분</span>' +
+      '<span class="sp stretch">스트레칭 <b class="num">' + sp.stretch + '</b>분</span>';
+    return;
+  }
   if (t.dataset && t.dataset.hp) {
     ensureHomePlan();
     const raw = sanitizeNumInput(t, false);
@@ -10206,7 +10604,8 @@ document.addEventListener("input", (e) => {
   }
   if (recordDraft && t.dataset && t.dataset.rf) {
     const k = t.dataset.rf;
-    if (k === "duration") recordDraft.duration = t.value === "" ? 0 : Math.max(0, Math.round(+t.value) || 0);
+    if (k === "duration") { recordDraft.duration = t.value === "" ? 0 : Math.max(0, Math.round(+t.value) || 0); recordSplitFromTotal(recordDraft); paintRecordSplit(recordDraft); }
+    else if (k === "strength") { recordSplitFromStrength(recordDraft, t.value === "" ? 0 : +t.value); paintRecordSplit(recordDraft); }
     else if (k === "title") recordDraft.title = t.value;
     else if (k === "date") recordDraft.__date = t.value;
     else if (k === "time") recordDraft.__time = t.value;
