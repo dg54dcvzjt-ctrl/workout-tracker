@@ -722,6 +722,10 @@ body.nb-on .kb-done{bottom:calc(var(--nav-h) + 78px + env(safe-area-inset-bottom
 .rec-entry .rh{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;margin-bottom:3px}
 .rec-entry .rh .muted{font-size:10px;font-weight:700}
 .rec-entry .rh .x{margin-left:auto;color:var(--red);font-size:10.5px;font-weight:800;padding:2px 4px}
+.rec-entry .rh .rh-name{display:inline-flex;align-items:center;gap:2px;font-size:12.5px;font-weight:800;text-align:left;min-width:0}
+.rec-entry .rh .rh-name svg{width:12px;height:12px;color:var(--ink3);flex:none}
+.rec-entry .rh .x.swap{color:var(--accent-ink)}
+.rec-entry .rh .x.swap + .x{margin-left:2px}
 .rec-set{display:grid;grid-template-columns:22px 1fr 1fr 24px;gap:5px;align-items:center;padding:2px 0}
 .rec-set.time{grid-template-columns:22px 1fr 1fr 24px}
 .rec-set .idx{font-size:10.5px;font-weight:800;color:var(--ink3)}
@@ -959,6 +963,10 @@ button.hitem:active{transform:scale(.995)}
 .hp-fi input::placeholder{color:var(--line-strong)}
 .hp-fi .u{font-size:9.5px;color:var(--ink3);font-weight:800}
 .hp-review{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}
+.hp-next{display:flex;align-items:center;gap:8px;margin-top:9px}
+.hp-next .k{font-size:10px;font-weight:800;color:var(--ink3);flex:none}
+.hp-next-chips{flex:1;min-width:0}
+.hp-next-chips .chip{height:28px;padding:0 10px;font-size:11px}
 .hp-rvadd{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 10px;border-radius:9px;background:var(--surface3);font-size:11.5px;font-weight:800;color:var(--ink2)}
 .hp-rvadd svg{width:13px;height:13px}
 .hp-rvadd .tiny{font-weight:600}
@@ -1049,7 +1057,7 @@ button.hitem:active{transform:scale(.995)}
 .ha-card{padding:15px 14px 13px}
 .ha-h{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
 .ha-h .t{font-size:14.5px;font-weight:800;letter-spacing:-.03em}
-.ha-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.ha-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
 .ha-stats .st{background:var(--surface2);border:1px solid var(--line2);border-radius:12px;padding:8px 10px}
 .ha-stats .k{font-size:9.5px;font-weight:800;color:var(--ink3)}
 .ha-stats .v{font-size:16px;font-weight:800;letter-spacing:-.03em;margin-top:1px}
@@ -1059,6 +1067,13 @@ button.hitem:active{transform:scale(.995)}
 .ha-cmp{margin-top:4px;border-top:1px solid var(--line2);padding-top:6px}
 .ha-prs{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
 .ha-prs .pill{font-size:10px;height:24px}
+.ha-exlist{margin-top:6px;border-top:1px solid var(--line2);padding-top:2px}
+.ha-ex{display:grid;grid-template-columns:1fr auto 46px;gap:8px;align-items:center;padding:6px 0;font-size:12px}
+.ha-ex .n{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ha-ex .v{color:var(--ink3);font-weight:700;font-size:10.5px;text-align:right}
+.ha-ex .d{font-weight:800;font-size:10.5px;text-align:right;color:var(--ink3)}
+.ha-ex .d.up{color:var(--green)}
+.ha-ex .d.dn{color:var(--red)}
 .hd-card{padding:14px}
 .hd-h{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
 .hd-h .t{font-size:14.5px;font-weight:800;letter-spacing:-.03em;min-width:0}
@@ -2944,12 +2959,14 @@ function saveState(now) {
 
 /* ---------- v5 정규화: 홈 계획 · 홈 추천 · 3단 필터 · 즐겨찾기 ---------- */
 function normalizeHomePlan(p) {
-  const out = { stretch: 10, strength: 40, cardio: 20, review: [] };
+  const out = { stretch: 10, strength: 40, cardio: 20, review: [], next: "none" };
   if (p && typeof p === "object") {
     ["stretch", "strength", "cardio"].forEach(k => {
       if (p[k] !== undefined && isFinite(+p[k])) out[k] = clamp(Math.round(+p[k] || 0), 0, 120);
     });
     out.review = Array.isArray(p.review) ? p.review.filter(id => typeof id === "string").slice(0, 3) : [];
+    /* v5.3 — 다음 날 일정(내일 PT·하체 / 휴식) 수동 칩. 달력 권한이 없어 앱이 직접 알 수는 없다 */
+    if (["none", "pt", "rest"].indexOf(p.next) >= 0) out.next = p.next;
   }
   return out;
 }
@@ -3094,6 +3111,8 @@ function normalizeEntry(en, uid) {
   else if (uid) out.uid = uid;
   const c = normalizeCardio(en.cardio);
   if (c) out.cardio = c;
+  /* v5.3 — 유산소 회차 완료 플래그(세트가 없는 유산소 항목). 새로고침에도 살아남아야 한다 */
+  if (en.cdDone) out.cdDone = true;
   return out;
 }
 /* 세션 안에서 종목 하나하나를 구분하는 키 — 같은 유산소를 여러 회차 넣을 수 있게 */
@@ -3346,15 +3365,23 @@ function sessionAtISO(s) {
   const dt = new Date(d + "T" + hh + ":" + mm + ":" + ss);
   return isoOf(isNaN(dt.getTime()) ? appNow() : dt);
 }
+/* v5.3 — 항목 하나가 끝났는지 (근력·스트레칭은 세트 전부 완료, 유산소는 완료 플래그) */
+function entryIsDone(en) {
+  if (!en) return true;
+  if (isCardioEntry(en)) return !!en.cdDone;
+  const sets = en.sets || [];
+  return sets.length > 0 && sets.every(x => x.done);
+}
 function activeSessionEntry() {
   const s = state.session;
   if (!s) return null;
   const es = s.entries || [];
   if (s.active) {
     const hit = es.filter(en => en.uid === s.active)[0] || es.filter(en => en.exId === s.active)[0];
-    if (hit) return hit;
+    /* 끝난 항목을 가리키고 있으면 다음 미완료 항목으로 넘어간다 (유산소 포함) */
+    if (hit && (s.phase === "plan" || !entryIsDone(hit))) return hit;
   }
-  const inc = es.filter(en => !isCardioEntry(en) && (en.sets || []).some(x => !x.done))[0];
+  const inc = es.filter(en => !entryIsDone(en))[0];
   return inc || es[es.length - 1] || null;
 }
 
@@ -3579,6 +3606,16 @@ function recordCardioMin(r) {
 }
 function recordCardioKcal(r) {
   return (r.entries || []).reduce((a, e) => a + (e.cardio ? (+e.cardio.kcal || 0) : 0), 0);
+}
+/* v5.3 — 기록의 예상 소모 kcal. 저장된 값이 없으면(옛 기록) 시간 분할·볼륨으로 추정한다.
+   상세·목록·주간/월간 집계가 모두 이 함수 하나를 쓴다. */
+function recordKcalOf(rec) {
+  if (!rec) return { kcal: 0, estimated: false };
+  const k = +rec.kcal || 0;
+  if (k > 0) return { kcal: k, estimated: false };
+  const sp = recordTimeSplit(rec);
+  const est = Math.round(sp.strength * 4.9 + sp.stretch * 1.6 + recordVolume(rec) * 0.02 + recordCardioKcal(rec));
+  return { kcal: Math.max(0, est), estimated: est > 0 };
 }
 function sortedRecords() {
   return state.records.slice().sort((a, b) => new Date(b.at) - new Date(a.at));
@@ -3817,7 +3854,7 @@ function rangeStats(start, end) {
     const t = new Date(rec.at);
     if (t < start || t > end) return;
     out.sessions++;
-    out.kcal += rec.kcal || 0;
+    out.kcal += recordKcalOf(rec).kcal;
     out.records.push(rec);
     (rec.entries || []).forEach(en => {
       const ex = EX_BY_ID[en.exId];
@@ -3986,6 +4023,59 @@ function topSetOf(sets) {
   });
   return b;
 }
+/* v5.3 — 최고 "무게" 세트 (bestSetOf 는 볼륨 최고라 목표 중량 기준으로는 부적합)
+   동률이면 횟수가 많은 세트. 모든 기록에서 0kg(빈 봉·맨몸)은 무시한다. */
+function topWeightSetOf(exId) {
+  let best = null;
+  state.records.forEach(r => (r.entries || []).forEach(en => {
+    if (en.exId !== exId) return;
+    (en.sets || []).forEach(s => {
+      if (!(+s.w > 0)) return;
+      if (!best || +s.w > +best.w || (+s.w === +best.w && +s.r > +best.r))
+        best = { w: +s.w || 0, r: +s.r || 0, rir: s.rir === undefined ? 2 : +s.rir, at: r.at };
+    });
+  }));
+  return best;
+}
+/* v5.3 — 카드의 "오늘 목표"와 도전 칩이 함께 쓰는 단일 기준
+   지난 세션 최고 무게 vs 역대 최고 무게 중 높은 쪽을 기준으로 하고,
+   증량은 한 달 경과 + 목표 횟수 완수 + RIR≥1일 때만 제안한다. */
+function targetSetFor(ex) {
+  if (!ex || ex.stretch || ex.style === "유산소") return null;
+  const last = lastEntryOf(ex.id);
+  const lastSets = last ? (last.en.sets || []) : [];
+  const months = last ? monthsBetween(last.rec.at) : 99;
+  if (isTimeExercise(ex)) {
+    const cap = Math.min(180, +ex.cap || 180);
+    const lastBest = lastSets.reduce((a, s) => Math.max(a, +s.r || 0), 0);
+    const allBest = (bestSetOf(ex.id) || {}).r || 0;
+    const base = Math.max(lastBest, allBest);
+    if (!base) return { time: true, base: 0, target: 30, note: "처음", first: true, months };
+    const target = Math.min(cap, base + 10);
+    return { time: true, base, target, note: base >= cap ? "최고" : "+10초", months };
+  }
+  const cap = ex.cap || 20;
+  const lastTop = topSetOf(lastSets);       /* 지난 세션의 최고 무게 (0kg 무시) */
+  const allTop = topWeightSetOf(ex.id);     /* 역대 최고 무게 */
+  let base = lastTop || allTop;
+  /* 지난 세션이 디로드·저중량이어도 역대 최고보다 낮은 목표가 나오지 않게 */
+  if (lastTop && allTop && +allTop.w > +lastTop.w) base = allTop;
+  if (!base) return { time: false, first: true, w: 0, r: isTimeExercise(ex) ? 30 : 12, note: "처음", months };
+  const rir = base.rir === undefined ? 2 : +base.rir;
+  const full = +base.r >= cap && rir >= 1;
+  let w = +base.w || 0, r = Math.min(cap, (+base.r || 0) + 2), note = "유지";
+  if (months >= 1 && full) {
+    const nx = nextGymWeight(ex, +base.w);
+    if (nx && nx > +base.w) { w = nx; r = cap; note = "증량"; }
+  }
+  return { time: false, w, r, base, note, months, cap };
+}
+function targetLabelOf(t) {
+  if (!t) return "";
+  if (t.first) return "첫 기록 · 3세트";
+  if (t.time) return t.target + "초 × 3";
+  return fmtKg(t.w) + "kg × " + t.r;
+}
 
 /* ---------- 이중 점진법 (내 헬스장 무게 설정 연동) ---------- */
 function nextGymWeight(ex, w) {
@@ -4008,32 +4098,21 @@ function monthsBetween(from, to) {
 }
 /* 월 단위 점진적 과부하(15번)
    · 평소(같은 달): 직전 최고 중량 유지 + 횟수 상한까지만 채우기
-   · 1개월 경과(월이 바뀜): 다음 단계 무게 상향 제안 */
+   · 1개월 경과(월이 바뀜): 다음 단계 무게 상향 제안
+   v5.3 — 목표 중량 단일화: 카드의 "오늘 목표"와 같은 targetSetFor 를 기준으로 계산한다 */
 function progressionFor(ex) {
-  if (!ex || ex.stretch || ex.style === "유산소") return null;
+  const t = targetSetFor(ex);
+  if (!t) return null;
   const l = lastEntryOf(ex.id);
-  if (!l) return null;
-  const sets = l.en.sets || [];
-  const top = topSetOf(sets);
-  const cap = ex.cap || 20;
-  const months = monthsBetween(l.rec.at);
-  if (!top) {
-    const s0 = sets[0];
-    if (!s0) return null;
-    const from = +s0.r || 0;
-    return { kind: "reps", unit: "초", from, to: Math.min(cap, from + 10), at: l.rec.at, months };
+  const at = l ? l.rec.at : null;
+  if (t.time) {
+    if (t.first || t.note === "최고") return { kind: "hold", from: t.target, reps: t.target, at, months: t.months };
+    return { kind: "reps", unit: "초", from: t.base, to: t.target, at, months: t.months };
   }
-  const rir = top.rir === undefined ? 2 : +top.rir;
-  const full = +top.r >= cap && rir >= 1;
-  if (months >= 1 && full) {
-    const nx = nextGymWeight(ex, +top.w);
-    if (nx && nx > +top.w) return { kind: "weight", from: +top.w, to: nx, reps: cap, at: l.rec.at, months };
-  }
-  if (+top.r < cap) {
-    const target = Math.min(cap, +top.r + 2);
-    return { kind: "reps", from: +top.r, to: target, weight: +top.w, at: l.rec.at, months };
-  }
-  return { kind: "hold", from: +top.w, reps: +top.r, at: l.rec.at, months };
+  if (t.first) return { kind: "reps", unit: "회", from: 0, to: 12, at, months: 0 };
+  if (t.note === "증량") return { kind: "weight", from: +t.base.w, to: t.w, reps: t.r, at, months: t.months };
+  if (t.r > +t.base.r) return { kind: "reps", from: +t.base.r, to: t.r, weight: +t.base.w, at, months: t.months };
+  return { kind: "hold", from: +t.base.w, reps: +t.base.r, at, months: t.months };
 }
 /* 분석 탭 — 이번 달 증량 검토 종목 */
 function progressionReview() {
@@ -4050,14 +4129,18 @@ function progressionReview() {
 function challengeLabel(p) {
   if (!p) return null;
   if (p.kind === "weight") return fmtKg(p.to) + "kg 도전";
-  if (p.kind === "hold") return fmtKg(p.from) + "kg 유지";
+  if (p.kind === "hold") return p.unit === "초" ? fmtSec(p.reps) + " 유지" : fmtKg(p.from) + "kg 유지";
   return p.to + (p.unit || "회") + " 도전";
 }
 function challengeReason(p, ex) {
   if (!p) return "";
   if (p.kind === "weight") return (p.months >= 1 ? "한 달 경과 · " : "") + "지난번 " + fmtKg(p.from) + "kg × " + p.reps + (p.unit || "회") + " 완수 → " + (ex && ex.unit === "dumbbell" ? "보유 덤벨" : "증량 단위") + " " + fmtKg(p.to) + "kg";
-  if (p.kind === "hold") return "지난번 최고 " + fmtKg(p.from) + "kg × " + p.reps + "회 — 이번 달은 이 무게로 유지하고 다음 달에 증량을 검토해요";
-  return "지난번 " + p.from + (p.unit || "회") + " · 같은 무게로 목표 " + p.to + (p.unit || "회") + "까지";
+  if (p.kind === "hold") return p.unit === "초"
+    ? "지난번 최고 " + p.reps + "초 — 이번엔 이 시간을 그대로 유지해요"
+    : "지난번 최고 " + fmtKg(p.from) + "kg × " + p.reps + "회 — 이번 달은 이 무게로 유지하고 다음 달에 증량을 검토해요";
+  return p.unit === "초"
+    ? "지난번 " + p.from + "초 · 목표 " + p.to + "초까지"
+    : "지난번 " + p.from + (p.unit || "회") + " · 같은 무게로 목표 " + p.to + (p.unit || "회") + "까지";
 }
 
 /* ---------- 유산소 (ACSM) ---------- */
@@ -4938,6 +5021,9 @@ function renderHome() {
     const ex = EX_BY_ID[id];
     return ex ? '<span class="pill line hp-rv">' + ex.name + '<button data-act="hpreviewdel" data-ex="' + id + '" aria-label="복습 종목 빼기">×</button></span>' : "";
   }).join("");
+  /* v5.3 — 다음 날 일정(수동 칩). 앱은 달력에 접근할 수 없어 직접 고른다 */
+  const nextChips = [["none", "없음"], ["pt", "내일 PT·하체"], ["rest", "내일 휴식"]]
+    .map(([v, l]) => '<button class="chip ' + ((plan.next || "none") === v ? "on" : "") + '" data-act="hpnext" data-v="' + v + '">' + l + "</button>").join("");
 
   const rec = state.homeRec;
 
@@ -4967,6 +5053,7 @@ function renderHome() {
       '<div class="card hp-card">' +
         '<div class="hp-head"><div class="t">오늘 운동 계획</div><div class="hint">목표 시간으로 균형 짜기</div></div>' +
         '<div class="hp-times">' + timeField("stretch", "스트레칭") + timeField("strength", "근력") + timeField("cardio", "유산소") + "</div>" +
+        '<div class="hp-next"><span class="k">다음 날</span><div class="chips hp-next-chips">' + nextChips + "</div></div>" +
         '<div class="hp-review">' +
           '<button class="hp-rvadd" data-act="hpreviewpick">' + IC.plus + " 복습 종목 <span class=\"tiny\">선택 사항</span></button>" +
           '<div class="hp-rvchips" id="hpReviewChips">' + reviewChips + "</div>" +
@@ -5106,15 +5193,31 @@ function hpRanked(m, B) {
     return { e, s };
   }).sort((a, b) => b.s - a.s).map(x => x.e);
 }
-function hpSetsFor(ex) {
+/* v5.3 — 추천 빌더의 시간 예산 (세트 하나에 수행+휴식+기구 이동을 합쳐 약 3분 30초) */
+const HP_MIN_PER_SET = 3.5;
+const HP_MAX_SETS = 18;
+const HP_MAX_EX = 5;
+function hpSetsFor(ex, maxSets) {
   const last = lastEntryOf(ex.id);
   const lastSets = (last && last.en.sets) || [];
   const n = lastSets.length ? clamp(lastSets.length, 2, 4) : 3;
-  const best = topSetOf(lastSets) || (bestSetOf(ex.id) || null);
+  const count = maxSets ? clamp(Math.min(n, maxSets), 1, 8) : n;
+  /* v5.3 — 프리필도 카드 목표와 같은 중량 기준(targetSetFor)을 쓴다 */
+  const t = targetSetFor(ex);
   const time = isTimeExercise(ex);
-  const w = time ? 0 : (best ? +best.w || 0 : 0);
-  const r = time ? (best && +best.r ? +best.r : 30) : (best && +best.r ? +best.r : 12);
-  return Array.from({ length: n }, () => ({ w, r, rir: 2, done: false, t: false, ...(time ? { sec: true } : {}) }));
+  const ready = t && !t.first;
+  const w = time ? 0 : (ready ? +t.w || 0 : 0);
+  const r = time ? (ready ? +t.base || 30 : 30) : (ready ? +t.r || 12 : 12);
+  return Array.from({ length: count }, () => ({ w, r, rir: 2, done: false, t: false, ...(time ? { sec: true } : {}) }));
+}
+/* 세트 수를 정확히 n개로 만든 추천 세트 */
+function hpSetsN(ex, n) {
+  const t = targetSetFor(ex);
+  const time = isTimeExercise(ex);
+  const ready = t && !t.first;
+  const w = time ? 0 : (ready ? +t.w || 0 : 0);
+  const r = time ? (ready ? +t.base || 30 : 30) : (ready ? +t.r || 12 : 12);
+  return Array.from({ length: Math.max(1, n) }, () => ({ w, r, rir: 2, done: false, t: false, ...(time ? { sec: true } : {}) }));
 }
 function hpStretchPick(stage, targets, used, n) {
   if (n <= 0) return [];
@@ -5142,9 +5245,10 @@ function hpCardioPick() {
   const id = Object.keys(used).sort((a, b) => used[b] - used[a])[0];
   return (id && EX_BY_ID[id]) || EX_BY_ID.incline_treadmill || EX.filter(e => e.style === "유산소")[0];
 }
-function hpItemOf(ex, stage) {
+function hpItemOf(ex, stage, secPerSet) {
   if (stage === "start" || stage === "end") {
-    const sec = stage === "start" ? 40 : 30;
+    /* v5.3 — 목표 스트레칭 시간을 세트 초로 역산 (10분 → 60초 × 2세트 × 5종목) */
+    const sec = clamp(Math.round(+secPerSet || 0), 20, 60) || (stage === "start" ? 40 : 30);
     return { exId: ex.id, stage, sets: [0, 1].map(() => ({ w: 0, r: sec, rir: 2, done: false, t: false, sec: true })) };
   }
   return { exId: ex.id, stage, sets: hpSetsFor(ex) };
@@ -5156,8 +5260,8 @@ function hpTitle(rec) {
   return (parts.length ? parts.join(" · ") : titleForList(strength)) + " 루틴";
 }
 
-/* ---------- 추천 이유 2줄 ---------- */
-function hpReason(targets, nStrength, goal) {
+/* ---------- 추천 이유 (v5.3 — 목표 시간에 맞춘 종목·세트 예산을 첫 줄에) ---------- */
+function hpReason(targets, nStrength, goal, budget) {
   const g = inbodyGoal();
   const N = m => MUSCLES[m].name;
   const line1 = (g ? "골격근 " + fmtKg(g.muscle) + "kg · 체지방 " + fmtKg(g.fat) + "% 목표에 맞춰 " : "") +
@@ -5172,18 +5276,58 @@ function hpReason(targets, nStrength, goal) {
   const weakSets = Math.round(W.byMuscle[weak] ? W.byMuscle[weak].sets : 0);
   const avgLoad = Math.round(targets.reduce((a, m) => a + recPctOf(B, m), 0) / Math.max(1, targets.length));
   const line2 = "오늘 " + targets.map(N).join("·") + " 부하 " + avgLoad + "% · 이번 주 " + MUSCLES[weak].name + "이 " + weakSets + "세트로 가장 적어 먼저 채웠어요.";
-  return [line1, line2];
+  const bits = [];
+  if (budget && budget.sets > 0) bits.push((goal.strength > 0 ? goal.strength + "분에 맞춰 " : "") + "근력 " + nStrength + "종목 · " + budget.sets + "세트");
+  if (budget && budget.twoParts) bits.push("시간상 2부위 위주");
+  const out = [];
+  if (bits.length) {
+    let line = bits.join(" · ") + "로 잡았어요 (세트당 휴식 포함 약 3분 30초 기준)";
+    if (budget && budget.next === "pt") line += " 내일 PT·하체 대비 하체는 뺐어요.";
+    if (budget && budget.next === "rest") line += " 휴식 전이라 볼륨을 조금 낮췄어요.";
+    out.push(line);
+  }
+  /* 추천 카드는 2줄 유지 — 둘째 줄에 기존 부위·부하 설명을 모아 쓴다 */
+  out.push(out.length ? line1 + " " + line2 : line1);
+  if (!out.length || out.length === 1) out.push(line2);
+  return out;
 }
 
 /* ---------- 루틴 짜기 ---------- */
+const HP_LOWER = ["glutes", "quads", "hamstrings"];
+/* 남은 세트 예산을 종목 수만큼 2~4세트로 나누고 남는 세트는 앞 종목부터 +1 */
+function hpDistributeSets(total, n) {
+  n = Math.max(0, n | 0);
+  if (!n) return [];
+  const out = [];
+  let base = clamp(Math.floor((+total || 0) / n), 2, 4);
+  let left = Math.max(0, (+total || 0) - base * n);
+  for (let i = 0; i < n; i++) out.push(base);
+  for (let i = 0; i < n && left > 0; i++) { if (out[i] < 4) { out[i]++; left--; } }
+  return out;
+}
 function buildHomePlan() {
   ensureHomePlan();
   const goal = { stretch: +state.homePlan.stretch || 0, strength: +state.homePlan.strength || 0, cardio: +state.homePlan.cardio || 0 };
+  const next = state.homePlan.next || "none";
   if (!goal.stretch && !goal.strength && !goal.cardio) { toast("목표 시간을 1개 이상 넣어 주세요"); return null; }
   const B = burdenAt();
-  const targets = hpTargets(B);
+  let targets = hpTargets(B);
+  let twoParts = false;
+  /* v5.3 D3 — 45분 미만이면 부위를 2개로 줄이고 종목 수(2/2/1)를 우선한다 */
+  if (goal.strength > 0 && goal.strength < 45 && targets.length > 2) { targets = targets.slice(0, 2); twoParts = true; }
+  /* v5.3 D5 — 내일 PT·하체 예정이면 하체 부위는 오늘 빼 둔다 */
+  if (next === "pt") {
+    const upper = targets.filter(m => HP_LOWER.indexOf(m) < 0);
+    targets = upper.length ? upper : MKEYS.filter(m => HP_LOWER.indexOf(m) < 0).slice(0, 2);
+    if (targets.length < 2) twoParts = true;
+  }
   const used = {};
   const items = [];
+
+  /* 목표 세트 예산 — 리뷰·교체 종목도 같은 예산을 쓴다 */
+  let setsBudget = goal.strength > 0 ? clamp(Math.round(goal.strength / HP_MIN_PER_SET), 6, HP_MAX_SETS) : 0;
+  let exMax = goal.strength > 0 ? clamp(Math.round(goal.strength / 12), 2, HP_MAX_EX) : 0;
+  if (next === "rest") setsBudget = Math.max(4, Math.round(setsBudget * 0.85));
 
   /* 복습 종목 먼저 */
   (state.homePlan.review || []).forEach(id => {
@@ -5193,16 +5337,24 @@ function buildHomePlan() {
     items.push(hpItemOf(ex, ex.stretch ? (ex.stretch === "end" ? "end" : "start") : "strength"));
   });
 
-  /* 시작 스트레칭 */
-  const nStart = goal.stretch > 0 ? clamp(Math.ceil(goal.stretch * 0.6 / 2), 1, 3) : 0;
-  hpStretchPick("start", targets, used, nStart).forEach(ex => { used[ex.id] = 1; items.push(hpItemOf(ex, "start")); });
+  /* 시작 스트레칭 — 목표 초를 종목 수·세트로 역산 */
+  const stretchSec = goal.stretch * 60;
+  const nAll = goal.stretch > 0 ? clamp(Math.round(goal.stretch / 2), 2, 6) : 0;
+  const nStart = nAll ? Math.ceil(nAll * 0.6) : 0;
+  const nEnd = nAll - nStart;
+  const secPerSet = nAll ? clamp(Math.round(stretchSec / nAll / 2), 20, 60) : 40;
+  hpStretchPick("start", targets, used, nStart).forEach(ex => { used[ex.id] = 1; items.push(hpItemOf(ex, "start", secPerSet)); });
 
-  /* 근력 — 목표 시간 8분당 1종목, 부위별 라운드로빈 */
-  const wanted = goal.strength > 0 ? clamp(Math.round(goal.strength / 8), 2, 7) : 0;
-  let need = Math.max(0, wanted - items.filter(i => i.stage === "strength").length);
+  /* 근력 — 목표 시간 ÷ 세트당 3.5분을 세트 예산으로, 종목 수·세트 상한 안에서 배분 */
+  const revStrength = items.filter(i => i.stage === "strength");
+  const revSets = revStrength.reduce((a, it) => a + (it.sets || []).length, 0);
+  let remainSets = Math.max(0, setsBudget - revSets);
+  let need = Math.max(0, exMax - revStrength.length);
+  while (need > 0 && remainSets < 2 * need) need--;
+  const counts = hpDistributeSets(remainSets, need);
   const pools = {};
   targets.forEach(m => { pools[m] = hpRanked(m, B); });
-  let guard = 0;
+  let k = 0, guard = 0;
   while (need > 0 && guard < 12) {
     let added = false;
     targets.forEach(m => {
@@ -5210,7 +5362,8 @@ function buildHomePlan() {
       const ex = (pools[m] || []).filter(e => !used[e.id])[0];
       if (!ex) return;
       used[ex.id] = 1;
-      items.push(hpItemOf(ex, "strength"));
+      items.push({ exId: ex.id, stage: "strength", sets: hpSetsN(ex, counts[k] || 2) });
+      k++;
       need--;
       added = true;
     });
@@ -5225,19 +5378,19 @@ function buildHomePlan() {
   }
 
   /* 마무리 스트레칭 */
-  const nEnd = goal.stretch > 0 ? clamp(Math.ceil(goal.stretch * 0.4 / 2), 1, 2) : 0;
-  hpStretchPick("end", targets, used, nEnd).forEach(ex => { used[ex.id] = 1; items.push(hpItemOf(ex, "end")); });
+  hpStretchPick("end", targets, used, nEnd).forEach(ex => { used[ex.id] = 1; items.push(hpItemOf(ex, "end", secPerSet)); });
 
   /* 순서: 시작 → 근력 → 유산소 → 마무리 */
   items.sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
 
   const nStrength = items.filter(i => i.stage === "strength").length;
+  const nSets = items.filter(i => i.stage === "strength").reduce((a, it) => a + (it.sets || []).length, 0);
   const rec = {
     at: isoOf(appNow()),
     items,
     targets,
     minutes: goal,
-    reason: hpReason(targets, nStrength, goal)
+    reason: hpReason(targets, nStrength, goal, { sets: nSets, twoParts, next })
   };
   state.homeRec = rec;
   state.homeRecOpen = [];
@@ -5400,10 +5553,11 @@ function applyReplace(exId) {
   if (replaceTarget.kind === "home") {
     const it = state.homeRec && state.homeRec.items[replaceTarget.i];
     if (it) {
+      const prevN = clamp((it.sets || []).length || 3, 2, 4);   /* 세트 예산을 넘기지 않게 기존 세트 수를 유지 */
       it.exId = exId;
       if (ex.style === "유산소") { it.stage = "cardio"; it.sets = []; it.cardio = czDefault(ex); }
-      else if (it.stage === "cardio") { it.stage = "strength"; delete it.cardio; it.sets = hpSetsFor(ex); }
-      else it.sets = hpSetsFor(ex);
+      else if (it.stage === "cardio") { it.stage = "strength"; delete it.cardio; it.sets = hpSetsN(ex, prevN); }
+      else it.sets = hpSetsN(ex, prevN);
       saveState(true);
     }
   } else {
@@ -5441,11 +5595,13 @@ function czDefault(ex) {
   return JSON.parse(JSON.stringify(CZ_DEFAULT[t] || CZ_DEFAULT.treadmill));
 }
 function prefilledSets(ex) {
-  const best = bestSetOf(ex.id);
+  /* v5.3 — 목표·도전 칩·프리필이 같은 중량 기준(targetSetFor)을 말하도록 통일 */
+  const t = targetSetFor(ex);
   const n = 3;
   const time = isTimeExercise(ex);
-  const w = time ? 0 : (best ? +best.w || 0 : 0);
-  const r = time ? (best && +best.r ? +best.r : 30) : (best && +best.r ? +best.r : 12);
+  const ready = t && !t.first;
+  const w = time ? 0 : (ready ? +t.w || 0 : 0);
+  const r = time ? (ready ? +t.base || 30 : 30) : (ready ? +t.r || 12 : 12);
   return Array.from({ length: n }, () => {
     const o = { w, r, rir: 2, done: false, t: false };
     if (time) o.sec = true;
@@ -5622,15 +5778,12 @@ function exCard(en, idx, total) {
   if (!ex) return "";
   const time = isTimeExercise(ex);
   const best = bestSetOf(ex.id);
-  const lastE = lastEntryOf(ex.id);
-  const lastSets = lastE ? (lastE.en.sets || []) : [];
-  const baseSet = time
-    ? (lastSets.slice().sort((a, b) => (+b.r || 0) - (+a.r || 0))[0] || null)
-    : (topSetOf(lastSets) || null);
-  const goal = goalOf(ex, baseSet || best);
+  const bestW = time ? null : topWeightSetOf(ex.id);
+  const tgt = targetSetFor(ex);
+  const goal = { label: targetLabelOf(tgt), note: tgt ? tgt.note : "" };
   const bestTxt = time
     ? (best && best.r ? Math.round(best.r) + "초" : "기록 없음")
-    : (best && best.w ? fmtKg(best.w) + "kg × " + best.r : "기록 없음");
+    : (bestW ? fmtKg(bestW.w) + "kg × " + bestW.r : "기록 없음");
   const doneSets = en.sets.filter(s => s.done || s.t);
   const vol = time ? 0 : doneSets.reduce((a, s) => a + (+s.w || 0) * (+s.r || 0), 0);
   const timeSec = time ? doneSets.reduce((a, s) => a + (+s.r || 0), 0) : 0;
@@ -5676,6 +5829,41 @@ function exCard(en, idx, total) {
     "</div>";
 }
 
+/* v5.3 — 저장 전 0kg 확인: 시간·맨몸·유산소는 제외,
+   그 종목에 무게 이력이 있는데 오늘 완료한 세트가 전부 0kg일 때만 경고한다(어시스트 친업 자동 제외). */
+function zeroWeightSuspects() {
+  const s = state.session;
+  if (!s) return [];
+  const out = [];
+  (s.entries || []).forEach(en => {
+    const ex = EX_BY_ID[en.exId];
+    if (!ex || isCardioEntry(en)) return;
+    if (isTimeExercise(ex) || ex.unit === "body") return;
+    const sets = (en.sets || []).filter(x => (x.done || x.t) && (+x.w > 0 || +x.r > 0));
+    if (!sets.length) return;
+    if (sets.some(x => +x.w > 0)) return;      /* 한 세트라도 무게가 있으면 통과(워밍업 0kg 허용) */
+    const ever = topWeightSetOf(en.exId);
+    if (!ever) return;                          /* 원래 맨몸·보조무게 종목은 0kg이 정상 */
+    out.push({ en, ex, n: sets.length, ever });
+  });
+  return out;
+}
+let pendingZero = null;
+function openZeroWeightCheck(list) {
+  pendingZero = list;
+  const lines = list.map(x => '<div class="kv"><span>' + escHtml(x.ex.name) + '</span><b class="num">' + x.n + '세트 · 지난 최고 ' + fmtKg(x.ever.w) + 'kg</b></div>').join("");
+  openSheet({
+    kind: "zerokg",
+    head: '<div><div class="t">0kg 세트가 있어요</div><div class="s">빈 봉·맨몸 수행인가요, 무게 오입력인가요?</div></div>' +
+      '<button class="icon-btn" style="margin-left:auto" data-act="closesheet">' + IC.close + "</button>",
+    body: '<div class="verdict" style="margin-top:6px">' + IC.info +
+        '<div>아래 종목은 완료한 세트가 모두 <b>0kg</b>이에요. 무게를 빼고 수행한 게 맞는지 한 번만 확인해 주세요.</div></div>' +
+      '<div class="card pad" style="box-shadow:none;background:var(--surface2);margin-top:10px">' + lines + "</div>" +
+      '<div class="tiny" style="margin-top:10px;line-height:1.5">플랭크·스트레칭 같은 시간 종목과 맨몸 종목, 유산소는 확인하지 않아요.</div>',
+    foot: '<button class="btn ghost" style="flex:1" data-act="zerokgfix">돌아가서 무게 수정</button>' +
+          '<button class="btn primary" style="flex:1" data-act="zerokgsave">빈 봉으로 저장</button>'
+  });
+}
 /* ---------- 유산소 카드 (복수 회차 지원) ---------- */
 function czField(ex, key, label, val, scope, uid) {
   return '<label class="field"><input type="number" inputmode="decimal" data-cz="' + key + '" data-scope="' + (scope || "") +
@@ -5705,7 +5893,7 @@ function cardioCard(en, idx, total) {
     : (meta.fields.length
       ? '<div class="cz-lbl">' + meta.label + '</div><div class="cz-row">' + fieldPair("") + "</div>"
       : '<div class="tiny" style="padding:4px 0">시간만 입력하면 됩니다</div>');
-  return '<div class="ex-card cz-card" data-card="' + en.uid + '" data-ex="' + en.exId + '">' +
+  return '<div class="ex-card cz-card" data-card="' + en.uid + '" data-uid="' + en.uid + '" data-ex="' + en.exId + '">' +
     '<div class="ex-h">' +
       '<div class="names"><div class="n">' + ex.name + (rounds > 1 ? ' <span class="pill line" style="height:18px;font-size:9.5px">' + ri + "회차</span>" : "") + "</div>" +
         '<div class="m"><span class="pill" style="height:20px;font-size:10px;padding:0 7px">유산소</span><span>' + meta.label + "</span></div></div>" +
@@ -6207,7 +6395,7 @@ function updateElapsedDom() {
 }
 
 /* ---------- 현재 운동으로 돌아가기 / 자동 포커스 ---------- */
-function focusCard(uidOrEx, flash) {
+function focusCard(uidOrEx, flash, soft) {
   if (!uidOrEx) return;
   const el = document.querySelector('.ex-card[data-uid="' + uidOrEx + '"]') ||
              document.querySelector('.ex-card[data-card="' + uidOrEx + '"]') ||
@@ -6217,6 +6405,9 @@ function focusCard(uidOrEx, flash) {
   const fix = document.querySelector(".sess-fix");
   /* 고정된 요약+메타(.sess-fix) 높이만큼 비켜야 카드 헤더가 가려지지 않는다 */
   const offset = (topbar ? topbar.offsetHeight : 96) + (fix ? fix.offsetHeight : 88) + 14;
+  /* v5.3 — soft: 이미 화면에 들어와 있으면 스크롤하지 않는다 (세트 수정 중 화면 튐 방지) */
+  const r = el.getBoundingClientRect();
+  if (soft && r.top >= 0 && r.top <= window.innerHeight * 0.66) return;
   const y = el.getBoundingClientRect().top + window.scrollY - offset;
   try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); }
   catch (e) { window.scrollTo(0, Math.max(0, y)); }
@@ -6225,6 +6416,33 @@ function focusCard(uidOrEx, flash) {
     setTimeout(() => el.classList.remove("flash"), 1600);
   }
 }
+/* v5.3 — 세트 입력·수정 직후에는 자동으로 다음 종목으로 튀지 않는다 */
+let lastSetEditAt = 0;
+function canAutoJump() {
+  const a = document.activeElement;
+  if (a && a.matches && a.matches('input[data-f],input[data-rs]')) return false;
+  if (a && a.matches && a.matches("input") && a.dataset && (a.dataset.f || a.dataset.rs)) return false;
+  return Date.now() - lastSetEditAt > 1500;
+}
+/* v5.3 — 렌더 후 “지금 고치는 카드”가 화면에서 같은 자리에 남도록 앵커를 잡는다
+   (.main 의 overflow-anchor:none 은 다른 화면 회귀 때문에 건드리지 않는다) */
+function preserveActiveCard(fn, keepUid) {
+  const card = keepUid ? document.querySelector('.ex-card[data-uid="' + keepUid + '"]')
+    : (document.querySelector(".ex-card.active") || document.querySelector(".ex-card"));
+  const y = window.scrollY;
+  const top = card ? card.getBoundingClientRect().top : null;
+  const en = activeSessionEntry();
+  /* keepUid 를 주면 그 카드가 앵커 — 세트 완료 직후처럼 active 가 이미 넘어간 경우에도 화면이 튀지 않는다 */
+  const uid = keepUid || (en ? en.uid : null);
+  fn();
+  requestAnimationFrame(() => {
+    let c2 = card && card.isConnected ? card : null;
+    if (!c2 && uid) c2 = document.querySelector('.ex-card[data-uid="' + uid + '"]');
+    if (!c2) c2 = document.querySelector(".ex-card.active");
+    if (c2 && top !== null) window.scrollBy(0, c2.getBoundingClientRect().top - top);
+    else window.scrollTo(0, y);
+  });
+}
 function nextEntryAfter(uid) {
   const s = state.session;
   if (!s) return null;
@@ -6232,7 +6450,7 @@ function nextEntryAfter(uid) {
   const i = es.findIndex(en => en.uid === uid);
   const pick = (from, to) => {
     for (let j = from; j < to; j++) {
-      if (!isCardioEntry(es[j]) && (es[j].sets || []).some(x => !x.done)) return es[j];
+      if (es[j].uid !== uid && !entryIsDone(es[j])) return es[j];
     }
     return null;
   };
@@ -6392,9 +6610,14 @@ function refreshPickList(q) {
   el.innerHTML = pickListHTML(qq);
   syncFilterChips("pick");
 }
-/* 완료된 기록에 종목 추가 (과거 기록 편집) */
-function openRecordPicker(recId) {
+/* 완료된 기록에 종목 추가 · 교체 (과거 기록 편집)
+   v5.3 — replaceEi 를 넘기면 같은 선택 시트를 ‘교체’ 모드로 쓴다 */
+let recordReplaceEi = null;
+function openRecordPicker(recId, replaceEi) {
   pickRecordId = recId;
+  recordReplaceEi = (replaceEi === undefined || replaceEi === null) ? null : +replaceEi;
+  rememberRecordSheetScroll();
+  const replacing = recordReplaceEi !== null;
   fifo.recadd = fifo.recadd || { scope: "전체", kind: "전체", part: "전체", tool: "전체" };
   FILTER_REFRESH.recadd = () => {
     const el = $("#recAddList");
@@ -6403,7 +6626,8 @@ function openRecordPicker(recId) {
   };
   openSheet({
     kind: "recadd",
-    head: '<div><div class="t">기록에 종목 추가</div><div class="s">지난 기록에도 종목을 더하거나 뺄 수 있어요</div></div>' +
+    head: '<div><div class="t">' + (replacing ? "종목 교체" : "기록에 종목 추가") + '</div><div class="s">' +
+        (replacing ? "세트·무게·횟수 기록은 그대로 두고 종목만 바꿔요" : "지난 기록에도 종목을 더하거나 뺄 수 있어요") + "</div></div>" +
       '<button class="icon-btn" style="margin-left:auto" data-act="recaddclose">' + IC.close + "</button>",
     body: '<div class="search" style="margin:2px 0 0">' + IC.search +
         '<input id="recAddQ" type="text" placeholder="종목 검색" autocomplete="off"></div>' +
@@ -6421,14 +6645,52 @@ function openRecordPicker(recId) {
 function recordPickListHTML(q) {
   const list = filterExercises("recadd", q);
   if (!list.length) return '<div class="empty"><div class="e-ico">🔍</div>검색 결과가 없어요</div>';
+  const act = recordReplaceEi !== null ? "recreplacepick" : "recaddpick";
   return list.map(e => {
     const inDraft = !!(recordDraft && recordDraft.entries.some(en => en.exId === e.id));
-    return '<div class="gitem exrow' + (inDraft ? " dim" : "") + '" data-act="recaddpick" data-ex="' + e.id + '" role="button">' +
+    const cur = recordReplaceEi !== null && recordDraft && recordDraft.entries[recordReplaceEi];
+    const isCur = !!(cur && cur.exId === e.id);
+    return '<div class="gitem exrow' + (inDraft && !isCur ? " dim" : "") + '" data-act="' + act + '" data-ex="' + e.id + '" role="button">' +
       '<div class="ico">' + (e.kind === "스트레칭" ? "🧘" : e.kind === "유산소" ? "🏃" : "🏋️") + "</div>" +
       '<div class="tx"><div class="n">' + e.name + '</div><div class="e">' + (e.en || "") + " · " + (e.prim || []).map(m => MUSCLES[m].name).join(",") + "</div></div>" +
-      '<div class="rt">' + (inDraft ? '<span class="pill line">이미 있음</span>' : "") + "</div>" +
+      '<div class="rt">' + (isCur ? '<span class="pill green">지금 종목</span>' : (inDraft ? '<span class="pill line">이미 있음</span>' : "")) + "</div>" +
       starBtnHTML(e.id) + "</div>";
   }).join("");
+}
+function prefillOneForRecord(ex) {
+  const t = targetSetFor(ex);
+  const ready = t && !t.first;
+  return { w: ready ? +t.w || 0 : 0, r: ready ? +t.r || 12 : 12, rir: 2, done: true, ...(isTimeExercise(ex) ? { sec: true, w: 0, r: 30 } : {}) };
+}
+/* 기록 수정 시트의 종목 교체 — 형이 바뀌면(중량↔시간, 근력↔유산소) 입력 형태와 kcal 을 맞춰 바꾼다 */
+function replaceRecordEntry(exId) {
+  const r = recordDraft, ei = recordReplaceEi;
+  if (!r || ei === null || ei === undefined) return;
+  const old = r.entries[ei], ex = EX_BY_ID[exId];
+  if (!old || !ex) { toast("종목을 찾을 수 없어요"); return; }
+  const oldEx = EX_BY_ID[old.exId];
+  const wasCardio = !!(old.cardio || (oldEx && oldEx.style === "유산소"));
+  const oldSets = old.sets || [];
+  if (ex.style === "유산소") {
+    const c = old.cardio || czDefault(ex);
+    c.kcal = cardioKcal(ex, c);
+    r.entries[ei] = { exId, sets: [], cardio: c };
+  } else if (wasCardio || !oldSets.length) {
+    r.entries[ei] = { exId, sets: [prefillOneForRecord(ex)] };
+  } else {
+    const time = isTimeExercise(ex);
+    r.entries[ei] = {
+      exId,
+      sets: oldSets.map(s => time
+        ? { w: 0, r: clampSecTotal(+s.r >= 25 ? +s.r : 30), rir: 0, done: true, sec: true }
+        : { w: +s.w || (topWeightSetOf(exId) || {}).w || 0, r: clamp(Math.round(+s.r || 0), 0, MAX_REPS), rir: s.rir === undefined ? 2 : +s.rir, done: true })
+    };
+  }
+  recordReplaceEi = null;
+  syncRecordKcal();
+  closeSheet();
+  renderRecordSheetWithSavedScroll();
+  toast(ex.name + "으로 교체했어요 · 세트 기록은 그대로예요");
 }
 function addEntryToRecordDraft(exId) {
   if (!recordDraft) return;
@@ -6436,7 +6698,9 @@ function addEntryToRecordDraft(exId) {
   if (!ex) return;
   if (recordDraft.entries.some(en => en.exId === exId && !isCardioEntry(en))) { toast("이미 들어 있는 종목이에요"); return; }
   if (isCardioEntry({ exId }) || ex.style === "유산소") {
-    recordDraft.entries.push({ exId, sets: [], cardio: Object.assign(czDefault(ex), { minutes: 20 }) });
+    const c = Object.assign(czDefault(ex), { minutes: 20 });
+    c.kcal = cardioKcal(ex, c);
+    recordDraft.entries.push({ exId, sets: [], cardio: c });
   } else {
     const base = topSetOf((lastEntryOf(exId) || { en: { sets: [] } }).en.sets || []) || { w: 0, r: isTimeExercise(ex) ? 30 : 12 };
     recordDraft.entries.push({ exId, sets: [{ w: +base.w || 0, r: +base.r || 12, rir: 2, done: true, ...(isTimeExercise(ex) ? { sec: true } : {}) }] });
@@ -6631,10 +6895,22 @@ function openExHistory(exId) {
    진행 중 운동(active)과 지난 기록 편집(record) 모두에서 같은 팝업을 쓴다.
    p.mode === "record" 이면 닫을 때 기록 편집 시트로 돌아온다. */
 let pendingBulk = null;
+function bulkChangeLabel(p, ex) {
+  const changes = p.changes && p.changes.length ? p.changes : [{ field: p.field, value: p.value }];
+  return changes.map(c => c.field === "w"
+    ? fmtKg(c.value) + "kg"
+    : (isTimeExercise(ex) ? Math.round(c.value) + "초" : Math.round(c.value) + "회")).join(" × ");
+}
+function bulkChangeItems(p, ex) {
+  const changes = p.changes && p.changes.length ? p.changes : [{ field: p.field, value: p.value }];
+  return changes.map(c => c.field === "w"
+    ? "무게 <b>" + fmtKg(c.value) + "kg</b>"
+    : (isTimeExercise(ex) ? "시간 <b>" + Math.round(c.value) + "초</b>" : "횟수 <b>" + Math.round(c.value) + "회</b>")).join(" · ");
+}
 function openBulkSheet(p) {
   pendingBulk = p;
   const ex = EX_BY_ID[p.ex];
-  const label = p.field === "w" ? "무게 " + fmtKg(p.value) + "kg" : (isTimeExercise(ex) ? "시간 " + Math.round(p.value) + "초" : "횟수 " + Math.round(p.value) + "회");
+  const label = bulkChangeLabel(p, ex);
   const restN = p.count;
   openSheet({
     kind: "bulk",
@@ -6652,20 +6928,21 @@ function applyBulk(v) {
   pendingBulk = null;
   if (!p) { closeSheet(); return; }
   if (p.mode === "record") { applyRecordBulk(p, v === "1"); return; }
+  const changes = p.changes && p.changes.length ? p.changes : [{ field: p.field, value: p.value }];
   if (v !== "1") { closeSheet(); return; }
   const en = entryOf(p.uid) || (state.session && state.session.entries.find(x => x.exId === p.ex));
   let n = 0;
   if (en) {
     for (let j = p.i + 1; j < en.sets.length; j++) {
       if (en.sets[j].done) continue;   // 이미 완료한 세트는 덮어쓰지 않는다
-      en.sets[j][p.field] = p.value;
+      changes.forEach(c => { en.sets[j][c.field] = c.value; });
       en.sets[j].t = true;
       n++;
     }
     saveState(true);
   }
   closeSheet();
-  render();
+  preserveActiveCard(() => render(), en ? en.uid : null);
   if (n > 0) toast("뒤 세트를 " + n + "개 함께 맞췄어요");
   else toast("뒤 세트는 이미 완료돼 있어 바꾸지 않았어요");
 }
@@ -6673,11 +6950,12 @@ function applyBulk(v) {
 function applyRecordBulk(p, yes) {
   if (!recordDraft) { closeSheet(); return; }
   const en = recordDraft.entries[p.ei];
+  const changes = p.changes && p.changes.length ? p.changes : [{ field: p.field, value: p.value }];
   let n = 0;
   if (yes && en) {
     const sets = en.sets || [];
     for (let j = p.i + 1; j < sets.length; j++) {
-      sets[j][p.field] = p.value;
+      changes.forEach(c => { sets[j][c.field] = c.value; });
       sets[j].t = true;
       n++;
     }
@@ -6752,6 +7030,8 @@ function escHtml(s) {
 function openRecord(recId) {
   const rec = state.records.filter(r => r.id === recId)[0];
   if (!rec) { toast("기록을 찾을 수 없어요"); return; }
+  recBulkSnaps = {};
+  recordReplaceEi = null;
   recordDraft = normalizeRecord(JSON.parse(JSON.stringify(rec)));
   recordDraftId = recId;
   if (!recordDraft) { toast("기록을 읽을 수 없어요"); return; }
@@ -6771,10 +7051,12 @@ function syncRecordKcal() {
 function recordEntryHTML(en, ei) {
   const ex = EX_BY_ID[en.exId];
   const name = ex ? ex.name : "알 수 없는 종목 (" + en.exId + ")";
+  const nameBtn = '<button class="rh-name" data-act="recreplace" data-e="' + ei + '" aria-label="종목 교체">' + escHtml(name) + " " + IC.chev + "</button>";
+  const swapBtn = '<button class="x swap" data-act="recreplace" data-e="' + ei + '">교체</button>';
   if (en.cardio || (ex && ex.style === "유산소")) {
     const c = en.cardio || {};
-    return '<div class="rec-entry"><div class="rh">' + escHtml(name) + ' <span class="muted">유산소</span>' +
-      '<button class="x" data-act="recdelentry" data-e="' + ei + '">삭제</button></div>' +
+    return '<div class="rec-entry"><div class="rh">' + nameBtn + ' <span class="muted">유산소</span>' +
+      swapBtn + '<button class="x" data-act="recdelentry" data-e="' + ei + '">삭제</button></div>' +
       '<div class="rec-set"><div class="idx">시간</div>' +
         '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" maxlength="4" data-rc="' + ei + ':minutes" value="' + (+c.minutes || "") + '"><span class="u">분</span></div>' +
         '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" data-rc="' + ei + ':kcal" value="' + (+c.kcal || "") + '"><span class="u">kcal</span></div></div>' +
@@ -6794,18 +7076,29 @@ function recordEntryHTML(en, ei) {
       '<button class="del-set" data-act="recdelset" data-e="' + ei + '" data-i="' + si + '" aria-label="세트 삭제">' + IC.close + "</button></div>";
   }).join("");
   const vol = time ? 0 : (en.sets || []).reduce((a, s) => a + (+s.w || 0) * (+s.r || 0), 0);
-  return '<div class="rec-entry"><div class="rh">' + escHtml(name) + ' <span class="muted">' + (time ? "시간" : "") + "</span>" +
-    '<button class="x" data-act="recdelentry" data-e="' + ei + '">삭제</button></div>' +
+  return '<div class="rec-entry"><div class="rh">' + nameBtn + ' <span class="muted">' + (time ? "시간" : "") + "</span>" +
+    swapBtn + '<button class="x" data-act="recdelentry" data-e="' + ei + '">삭제</button></div>' +
     rows +
     '<button class="add-set" data-act="recaddset" data-e="' + ei + '">' + IC.plus + " 세트 추가</button>" +
     '<div class="ex-foot"><span>완료 <b class="num">' + (en.sets || []).length + "</b>세트</span>" +
       (time ? "<span>시간 <b class=\"num\">" + fmtSec((en.sets || []).reduce((a, s) => a + (+s.r || 0), 0)) + "</b></span>" : "<span>볼륨 <b class=\"num\">" + fmtNum(vol) + "kg</b></span>") +
     "</div></div>";
 }
+let recordSheetScroll = 0;
+function rememberRecordSheetScroll() {
+  if (sheetKind === "record" && $("#sheetBody")) recordSheetScroll = $("#sheetBody").scrollTop;
+}
+function renderRecordSheetWithSavedScroll() {
+  if (!recordDraft) { closeSheet(); return; }
+  renderRecordSheet(false);
+  const y = recordSheetScroll || 0;
+  setTimeout(() => { const b = $("#sheetBody"); if (b) b.scrollTop = y; }, 70);
+}
 function renderRecordSheet(keepScroll) {
   const r = recordDraft;
   if (!r) return;
   const scroll = keepScroll && $("#sheetBody") ? $("#sheetBody").scrollTop : 0;
+  if (keepScroll) recordSheetScroll = scroll;
   const date = r.__date || ymd(new Date(r.at));
   const time = r.__time || "12:00";
   const feel = [["easy", "여유"], ["ok", "적당"], ["hard", "빡셈"]].map(([v, l]) =>
@@ -6839,7 +7132,7 @@ function renderRecordSheet(keepScroll) {
       '<div class="tiny" style="margin-top:10px;line-height:1.5">고친 내용은 <b>저장</b>을 눌러야 반영돼요. 세트·종목을 지우면 볼륨과 부하율도 다시 계산돼요.</div>',
     foot: '<button class="btn ghost" style="flex:0 0 92px;color:var(--red)" data-act="recdelete">삭제</button>' +
           '<button class="btn primary" style="flex:1" data-act="recsave">저장</button>',
-    onClose: () => { recordDraft = null; recordDraftId = null; },
+    onClose: () => { recordDraft = null; recordDraftId = null; recordReplaceEi = null; },
     onMount: () => { const b = $("#sheetBody"); if (b && scroll) b.scrollTop = scroll; }
   });
 }
@@ -7158,6 +7451,14 @@ function flowActionsHTML(st, en, ex) {
   if (st === "stopwatch") {
     return '<button class="fa-btn pause" data-act="stopwatchstop">' + IC.stop + " 종료</button>";
   }
+  /* v5.3 — 유산소 항목: 분을 입력하면 플로우바에서도 완료할 수 있다 */
+  if (en && isCardioEntry(en)) {
+    const mins = +(((en.cardio) || {}).minutes) || 0;
+    const done = !!en.cdDone;
+    const canDone = done || mins > 0;
+    return '<button class="fa-btn pause" data-act="flowpause" aria-label="운동 일시정지">' + IC.pause + "<span>멈춤</span></button>" +
+      '<button class="fa-btn done" data-act="flowdone" aria-label="유산소 완료"' + (canDone ? "" : " disabled") + ">" + IC.check + "<span>" + (done ? "완료 취소" : "완료") + "</span></button>";
+  }
   const left = en && !isCardioEntry(en) ? (en.sets || []).filter(x => !x.done).length : 0;
   const canDone = en && !isCardioEntry(en) && (en.sets || []).length > 0 && left > 0;
   return '<button class="fa-btn pause" data-act="flowpause" aria-label="운동 일시정지">' + IC.pause + "<span>멈춤</span></button>" +
@@ -7166,13 +7467,22 @@ function flowActionsHTML(st, en, ex) {
 
 function flowSubText(st, en, ex) {
   if (st === "rest") {
-    const nxt = en && !isCardioEntry(en) ? (en.sets || []).findIndex(x => !x.done) : -1;
-    return (ex ? ex.name : "휴식") + (nxt >= 0 ? " · 다음 " + (nxt + 1) + "세트" : " · 마무리");
+    if (en && !isCardioEntry(en)) {
+      const nxt = (en.sets || []).findIndex(x => !x.done);
+      if (nxt >= 0) return (ex ? ex.name : "휴식") + " · 다음 " + (nxt + 1) + "세트";
+    }
+    const nx = en ? nextEntryAfter(en.uid) : null;
+    return (ex ? ex.name : "휴식") + " · " + (nx ? "다음 " + ((EX_BY_ID[nx.exId] || {}).name || "종목") : "마무리");
   }
   if (st === "paused") return "멈춘 시간은 경과에 넣지 않아요";
   if (st === "stopwatch") return "측정 중 · 3분이 되면 자동 종료";
   if (!en) return "남은 종목 없음";
-  if (isCardioEntry(en)) return "유산소 · 카드에서 시간 입력";
+  if (isCardioEntry(en)) {
+    const mins = +(((en.cardio) || {}).minutes) || 0;
+    if (en.cdDone) return "유산소 완료 · 다음 종목으로 넘어가요";
+    if (!(mins > 0)) return "유산소 · 분을 입력하면 완료할 수 있어요";
+    return "유산소 " + mins + "분 · 완료를 누르면 다음";
+  }
   const total = (en.sets || []).length;
   const done = (en.sets || []).filter(x => x.done).length;
   return (done + 1 <= total ? (done + 1) + "세트" : "세트 완료") + " · " + done + "/" + total;
@@ -7196,7 +7506,8 @@ function updateFlowbar() {
     else if (st === "stopwatch") timeEl.textContent = fmtClock(stopwatchSec() * 1000);
     else timeEl.textContent = fmtClock(sessionElapsedMs(s));
   }
-  const key = st + "|" + (en ? en.uid : "") + "|" + (sw.running ? "sw" : "");
+  const key = st + "|" + (en ? en.uid : "") + "|" + (sw.running ? "sw" : "") +
+    (en && isCardioEntry(en) ? "|cz" + (+(((en.cardio) || {}).minutes) || 0) + (en.cdDone ? "D" : "") : "");
   if (acts && key !== flowPaintKey) {
     acts.innerHTML = flowActionsHTML(st, en, ex);
     flowPaintKey = key;
@@ -7241,7 +7552,33 @@ function flowCompleteSet() {
   const s = state.session;
   const en = activeSessionEntry();
   if (!s || !en) return;
-  if (isCardioEntry(en)) { toast("유산소는 카드에서 시간을 입력해 주세요"); return; }
+  /* v5.3 — 유산소 완료: 휴식 없이 다음 미완료 항목으로. 완료 플래그는 회차별(cdDone) */
+  if (isCardioEntry(en)) {
+    if (en.cdDone) {
+      en.cdDone = false;
+      saveState(true);
+      flowPaintKey = "";
+      updateFlowbar();
+      toast("유산소 완료를 취소했어요");
+      return;
+    }
+    const mins = +(((en.cardio) || {}).minutes) || 0;
+    if (!(mins > 0)) { toast("유산소 시간을 먼저 입력해 주세요"); return; }
+    en.cdDone = true;
+    s.active = en.uid;
+    saveState(true);
+    const nxt = nextEntryAfter(en.uid);
+    if (nxt) s.active = nxt.uid;
+    saveState(true);
+    preserveActiveCard(() => render(), en.uid);
+    flowPaintKey = "";
+    updateFlowbar();
+    haptic(12);
+    const nx = nxt ? EX_BY_ID[nxt.exId] : null;
+    toast("유산소 완료" + (nx ? " — 다음은 " + nx.name : " — 이게 마지막이에요"), 2600);
+    if (nxt && canAutoJump()) setTimeout(() => focusCard(nxt.uid, true, true), 260);
+    return;
+  }
   const sets = en.sets || [];
   let i = sets.findIndex(x => !x.done);
   if (i < 0) i = sets.length - 1;
@@ -7256,7 +7593,7 @@ function flowCompleteSet() {
   s.active = en.uid;
   const allDone = sets.every(x => x.done);
   saveState(true);
-  render();
+  preserveActiveCard(() => render(), en.uid);
   let nextName = "";
   if (allDone) {
     const nxt = nextEntryAfter(en.uid);
@@ -7266,7 +7603,7 @@ function flowCompleteSet() {
       nextName = nx ? nx.name : "";
       saveState(true);
       updateFlowbar();
-      setTimeout(() => focusCard(nxt.uid, true), 260);
+      if (canAutoJump()) setTimeout(() => focusCard(nxt.uid, true, true), 260);
     }
   }
   startRestFlow(state.restSec || 90);
@@ -7347,12 +7684,6 @@ function renderAnalysis() {
 /* =========================================================
    1회(방금/선택) 운동 분석
    ========================================================= */
-function analysisRecord() {
-  const list = sortedRecords();
-  if (!list.length) return null;
-  const id = state.anaSessionId || state.lastRecordId;
-  return list.filter(r => r.id === id)[0] || list[0];
-}
 /* 이 세션에서 세운 개인 최고 기록(PR) — 세션 이전 기록만과 비교 */
 function sessionPRs(rec) {
   if (!rec) return [];
@@ -7379,119 +7710,88 @@ function sessionPRs(rec) {
   return rows.sort((a, b) => (b.best - b.prevBest) - (a.best - a.prevBest));
 }
 /* 직전 같은 부위 운동 1회 */
-function prevSamePartRecord(rec) {
-  if (!rec) return null;
-  const mine = recordPartInfo(rec).parts[0];
-  if (!mine) return null;
+/* v5.3 — 오늘 수행한 각 근력 종목의 ‘직전 기록’을 종목별로 찾아 합산한 기준값
+   (특정 하루 전체와 비교하지 않기 때문에 종목 구성이 달라도 1:1로 비교된다) */
+function priorBaselineOf(rec) {
+  if (!rec) return { rows: [], matched: 0, firstOnly: 0, vol: 0, sets: 0, prevVol: 0, prevSets: 0 };
   const t = new Date(rec.at).getTime();
-  return sortedRecords().filter(r => new Date(r.at).getTime() < t).filter(r => {
-    const p = recordPartInfo(r).parts[0];
-    return p && p.m === mine.m && recordVolume(r) > 0;
-  })[0] || null;
+  const prior = sortedRecords().filter(r => r.id !== rec.id && new Date(r.at).getTime() < t); /* 최신순 */
+  const map = {};
+  (rec.entries || []).forEach(en => {
+    const ex = EX_BY_ID[en.exId];
+    if (!ex || isCardioEntry(en) || ex.stretch) return;
+    const row = map[en.exId] || (map[en.exId] = { ex, vol: 0, sets: 0, prevVol: 0, prevSets: 0, prevAt: null });
+    row.vol += entryVolume(en);
+    row.sets += (en.sets || []).length;
+  });
+  Object.keys(map).forEach(id => {
+    const row = map[id];
+    const src = prior.find(r => (r.entries || []).some(e => e.exId === id && (e.sets || []).length));
+    if (!src) return;
+    (src.entries || []).forEach(e => {
+      if (e.exId !== id) return;
+      row.prevVol += entryVolume(e);
+      row.prevSets += (e.sets || []).length;
+    });
+    row.prevAt = src.at;
+  });
+  const rows = Object.values(map);
+  const m = rows.filter(r => r.prevAt);
+  return {
+    rows, matched: m.length, firstOnly: rows.length - m.length,
+    vol: m.reduce((a, r) => a + r.vol, 0), sets: m.reduce((a, r) => a + r.sets, 0),
+    prevVol: m.reduce((a, r) => a + r.prevVol, 0), prevSets: m.reduce((a, r) => a + r.prevSets, 0)
+  };
+}
+/* 같은 상위 부위·볼륨>0 세션의 근력 세트 수 시계열(최근 6회) — 연속 감소 추세 판단 */
+function sessionSetsTrend(rec) {
+  const mine = recordPartInfo(rec).parts[0];
+  if (!mine) return 0;
+  const t = new Date(rec.at).getTime();
+  const series = sortedRecords()
+    .filter(r => new Date(r.at).getTime() <= t && recordVolume(r) > 0)
+    .filter(r => { const p = recordPartInfo(r).parts[0]; return p && p.m === mine.m; })
+    .slice(0, 6)
+    .map(r => recordPartInfo(r).strengthSets);
+  let n = 0;
+  for (let i = 1; i < series.length; i++) {
+    if (series[i - 1] < series[i]) n++;
+    else break;
+  }
+  return n;
 }
 function pctDelta(now, prev) {
   if (!prev) return null;
   return Math.round((now - prev) / prev * 100);
 }
-function sessionFeedback(rec, prev, prs) {
-  const W = rangeStats(new Date(new Date(rec.at).getTime() - 1), new Date(rec.at));
+/* v5.3 — 피드백은 사실(볼륨 증감·PR)에 맥락(세트 조절 + 강도 유지·추세)을 먼저 짚는다 */
+function sessionFeedback(rec, base, prs) {
   const info = recordPartInfo(rec);
   const bits = [];
+  base = base || priorBaselineOf(rec);
   if (prs.length) bits.push("🏆 개인 최고 기록 " + prs.length + "종목을 세웠어요");
-  if (prev) {
-    const d = pctDelta(recordVolume(rec), recordVolume(prev));
-    if (d === null) bits.push("이번이 같은 부위 첫 기록이에요");
-    else if (d > 5) bits.push("직전 같은 부위보다 볼륨이 " + d + "% 늘었어요 — 과부하가 잘 걸렸어요");
-    else if (d < -5) bits.push("직전보다 볼륨이 " + Math.abs(d) + "% 줄었어요 — 무게·세트를 조금 더 채워 봐요");
-    else bits.push("직전과 비슷한 볼륨이에요 — 다음엔 한 세트 더 도전해 보세요");
+  const intensity = base.sets > 0 ? base.vol / base.sets : 0;
+  const prevIntensity = base.prevSets > 0 ? base.prevVol / base.prevSets : 0;
+  const volD = pctDelta(base.vol, base.prevVol);
+  const heldIntensity = prevIntensity > 0 && base.sets > 0 && intensity >= prevIntensity * 0.97;
+  if (!base.matched) {
+    bits.push("직전 기록이 있는 종목이 없어 이번이 처음 수행이에요");
+  } else if (base.sets < base.prevSets && heldIntensity) {
+    bits.push("세트 수를 조절하면서 종목당 강도는 잘 유지했어요 (세트당 " + Math.round(intensity) + "kg)");
+  } else if (volD !== null && volD >= 5) {
+    bits.push("수행 종목 기준 총 볼륨이 " + volD + "% 늘었어요 — 과부하가 잘 걸렸어요");
+  } else if (!(base.sets < base.prevSets && heldIntensity)) {
+    if (volD !== null && volD <= -5) bits.push("수행 종목 기준 총 볼륨은 " + volD + "%였어요");
+    else if (volD !== null) bits.push("수행 종목 기준 직전과 비슷한 볼륨이에요");
   }
+  const trend = sessionSetsTrend(rec);
+  if (trend >= 3) bits.push("최근 " + trend + "회 연속 세트 수가 줄어드는 추세예요 — 회복·일정을 확인해 보세요");
+  if (base.firstOnly > 0 && base.matched > 0) bits.push("이번에 처음 한 종목 " + base.firstOnly + "개는 비교에서 뺐어요");
   if (!info.parts.length) bits.push("근력 종목이 없어 부위 비중을 계산하지 못했어요");
-  else if (!bits.some(b => b.indexOf("볼륨") >= 0)) bits.push("상위 부위는 " + MUSCLES[info.parts[0].m].name + " " + fmtKg(info.parts[0].sets) + "세트예요");
+  else bits.push("상위 부위는 " + MUSCLES[info.parts[0].m].name + " " + fmtKg(info.parts[0].sets) + "세트예요");
   if (info.cardioMin && info.strengthSets) bits.push("근력 " + info.strengthSets + "세트 · 유산소 " + Math.round(info.cardioMin) + "분 구성이에요");
   return bits.join(". ") + "";
 }
-function sessionReportHTML() {
-  const rec = analysisRecord();
-  if (!rec) {
-    return '<div class="empty" style="padding:36px 12px"><div class="e-ico">📊</div>분석할 운동 기록이 없어요<br>운동을 저장하면 방금 한 운동을 바로 분석해 드려요</div>';
-  }
-  const recent = sortedRecords().slice(0, 6);
-  const sh = recordShare(rec);
-  const info = recordPartInfo(rec);
-  const prev = prevSamePartRecord(rec);
-  const prs = sessionPRs(rec);
-  const mins = recordMinutes(rec);
-  /* v5.2 — 근력·유산소·스트레칭을 기록·화면과 같은 함수로 나눈다 */
-  const sp = recordTimeSplit(rec);
-  const cardioMin = sp.cardio;
-  const strengthMin = sp.strength;
-  const stretchMin = sp.stretch;
-  const ratio = mins > 0 ? Math.round(strengthMin / mins * 100) : 0;
-  const pctOf = v => (mins > 0 ? Math.round(v / mins * 100) : 0);
-  const vol = recordVolume(rec);
-  const prevVol = prev ? recordVolume(prev) : 0;
-  const dnum = (a, b) => (b ? Math.round((a - b) / b * 100) : null);
-  const out = [];
-
-  out.push('<div class="chips wrap" id="anaSessionChips" style="padding-top:10px">' + recent.map(r => {
-    const d = new Date(r.at);
-    return '<button class="chip ' + (r.id === rec.id ? 'on' : '') + '" data-act="anasession" data-id="' + r.id + '">' + md(d) + ' ' + escHtml((r.title || '운동').slice(0, 8)) + '</button>';
-  }).join('') + '</div>');
-
-  out.push('<div class="stat-strip" style="margin-top:12px">' +
-    '<div class="stat"><div class="k">볼륨</div><div class="v num">' + fmtNum(vol) + '<small>kg</small></div></div>' +
-    '<div class="stat"><div class="k">세트</div><div class="v num">' + info.strengthSets + (info.cardioSets ? '<small>+유산소 ' + info.cardioSets + '</small>' : '') + '</div></div>' +
-    '<div class="stat"><div class="k">시간</div><div class="v num">' + mins + '<small>분</small></div></div>' +
-    '</div>');
-
-  const head = '<div class="sec-h"><div><div class="sec-t">' + mdLong(new Date(rec.at)) + ' · ' + escHtml(rec.title) + '</div>' +
-    '<div class="sec-s num">' + (rec.feel ? FEEL_LABEL[rec.feel] + ' · ' : '') + info.strengthSets + '세트 · ' + fmtNum(rec.kcal || 0) + 'kcal</div></div></div>';
-  const radar = sh.total > 0
-    ? '<div class="radar-wrap">' + radarSVG([{ values: sh.share, color: cv('--accent'), fill: 'color-mix(in srgb, var(--accent) 16%, transparent)' }]) + '</div>' +
-      '<div class="radar-legend">' + MKEYS.filter(m => sh.share[m] > 0).sort((a, b) => sh.share[b] - sh.share[a]).slice(0, 4).map(m => MUSCLES[m].short + ' ' + sh.share[m] + '%').join(' · ') + '</div>'
-    : '<div class="tiny" style="padding:6px 2px">근력 종목이 없어 부위 분포가 없어요</div>';
-  out.push('<section class="sec">' + head + '<div class="card pad">' + radar + '</div></section>');
-
-  const rowCmp = (label, a, b, unit) => {
-    const d = dnum(a, b);
-    const cls = d === null ? '' : (d >= 0 ? 'up' : 'dn');
-    return '<div class="cmp-row"><span class="k">' + label + '</span>' +
-      '<span class="a num">' + (b ? fmtNum(b) + unit : '–') + '</span>' +
-      '<span class="arrow">→</span>' +
-      '<span class="b num">' + fmtNum(a) + unit + '</span>' +
-      '<span class="d ' + cls + ' num">' + (d === null ? '첫 기록' : (d > 0 ? '+' : '') + d + '%') + '</span></div>';
-  };
-  out.push('<section class="sec"><div class="sec-h"><div><div class="sec-t">직전 같은 부위와 비교</div>' +
-    '<div class="sec-s">' + (prev ? mdLong(new Date(prev.at)) + ' · ' + escHtml(prev.title) + ' 대비' : '같은 부위 이전 기록 없음') + '</div></div></div>' +
-    '<div class="card pad">' +
-      rowCmp('볼륨', vol, prevVol, 'kg') +
-      rowCmp('세트', info.strengthSets, prev ? recordPartInfo(prev).strengthSets : 0, '세트') +
-      rowCmp('시간', mins, prev ? recordMinutes(prev) : 0, '분') +
-      '<div class="divider"></div>' +
-      '<div class="tiny" style="font-weight:700">근력 · 유산소 · 스트레칭 비율</div>' +
-      '<div class="sbar" style="margin-top:5px"><i style="width:' + pctOf(strengthMin) + '%;background:' + cv('--accent') + '"></i><i style="width:' + pctOf(cardioMin) + '%;background:' + cv('--amber') + '"></i><i style="width:' + pctOf(stretchMin) + '%;background:' + cv('--violet') + '"></i></div>' +
-      '<div class="sleg"><span><i style="background:' + cv('--accent') + '"></i>근력 ' + strengthMin + '분 ' + ratio + '%</span>' +
-        '<span><i style="background:' + cv('--amber') + '"></i>유산소 ' + cardioMin + '분</span>' +
-        '<span><i style="background:' + cv('--violet') + '"></i>스트레칭 ' + stretchMin + '분</span></div>' +
-    '</div></section>');
-
-  const prRows = prs.length
-    ? prs.slice(0, 5).map(p => '<div class="pr-row"><div class="pr-n">' + p.ex.name + '<span class="pr-badge">PR</span></div>' +
-        '<div class="pr-v num">' + (p.time ? fmtSec(p.best) : p.best.toFixed(1) + 'kg') + '</div>' +
-        '<div class="pr-s num">직전 최고 ' + (p.prevPR ? (p.time ? fmtSec(p.prevBest) : p.prevBest.toFixed(1) + 'kg') : '첫 기록') + '</div></div>').join('')
-    : '<div class="tiny" style="line-height:1.6">이번에는 새 PR이 없었어요. 같은 무게에서 횟수를 1~2회 더 채우면 다음 PR이 나와요.</div>';
-  out.push('<section class="sec"><div class="sec-h"><div><div class="sec-t">이번 운동 PR</div><div class="sec-s">세션 이전 최고 기록과 비교</div></div>' +
-    (prs.length ? '<span class="pr-badge big">🏆 ' + prs.length + '</span>' : '') + '</div>' +
-    '<div class="card pad">' + prRows + '</div></section>');
-
-  out.push('<section class="sec"><div class="sec-h"><div class="sec-t">종목별 세트</div><div class="tiny num">' + ((rec.entries || []).length) + '종목</div></div>' +
-    '<div class="card pad">' + recordEntryLines(rec, 10).map(x => '<div class="rc-line" style="padding:5px 0"><span>' + x.ex.name + '</span><b class="num">' + x.line + '</b></div>').join('') + '</div></section>');
-
-  out.push('<div class="feedback-card">' + IC.bolt + '<div>' + sessionFeedback(rec, prev, prs) + '</div></div>');
-  out.push('<div class="tagline">' + IC.info + ' 최근 6회 중에서 골라 볼 수 있어요 · 방금 저장한 운동이 기본으로 열려요</div>');
-  return out.join('');
-}
-
 /* ---------- 이번 주 ---------- */
 function weekReportHTML(W) {
   const B = burdenAt();
@@ -7770,6 +8070,23 @@ function inbodyTabHTML() {
    ========================================================= */
 const CAL_WD = ["월", "화", "수", "목", "금", "토", "일"];
 
+/* v5.3 — 하단 기록 탭으로 들어올 때마다 가장 최근 운동 날짜를 자동 선택한다.
+   render() 안에서 부르면 오운완 사진 편집·다시 뽑기 중인 날짜가 사라지므로 탭 진입 경로에서만 부른다. */
+function enterHistoryTab() {
+  const latest = sortedRecords()[0];
+  if (latest) {
+    state.histDate = ymd(new Date(latest.at));
+    state.histMonth = state.histDate.slice(0, 7);
+  } else {
+    state.histDate = null;
+    state.histMonth = monthKey(appNow());
+  }
+  state.histRecId = null;
+  saveState();
+  /* 이미 기록 탭이면(재탭) 바로 다시 그린다 */
+  if (state.tab === "history") render();
+}
+
 function histMonthLabel(ym) {
   return (+ym.slice(0, 4)) + "년 " + (+ym.slice(5, 7)) + "월";
 }
@@ -7840,11 +8157,12 @@ function monthSummaryHTML(ym, map) {
 }
 function recordListItemHTML(r) {
   const d = new Date(r.at);
+  const kc = recordKcalOf(r);
   return '<button class="hitem" data-act="histrec" data-id="' + r.id + '" data-date="' + ymd(d) + '">' +
     '<div class="cal"><b>' + d.getDate() + "</b><span>" + WD[d.getDay()] + "</span></div>" +
     '<div class="info"><div class="t">' + escHtml(r.title) + (r.feel ? ' <span class="feel-tag">' + FEEL_LABEL[r.feel] + "</span>" : "") + "</div>" +
     '<div class="s num">' + recordExCount(r) + "종목 · " + recordSets(r) + "세트 · " + recordMinutes(r) + "분</div></div>" +
-    '<div class="vol num"><b>' + fmtNum(recordVolume(r)) + "kg</b><span>" + fmtNum(r.kcal || 0) + " kcal</span></div>" +
+    '<div class="vol num"><b>' + fmtNum(recordVolume(r)) + "kg</b><span>" + fmtNum(kc.kcal) + " kcal" + (kc.estimated ? "*" : "") + "</span></div>" +
     IC.chev + "</button>";
 }
 
@@ -7853,11 +8171,13 @@ function historyAnalysisHTML(rec) {
   if (!rec) return "";
   const sh = recordShare(rec);
   const info = recordPartInfo(rec);
-  const prev = prevSamePartRecord(rec);
+  /* v5.3 — 특정 하루 전체가 아니라 ‘오늘 수행한 종목들의 직전 기록’과 1:1 비교 */
+  const base = priorBaselineOf(rec);
   const prs = sessionPRs(rec);
   const mins = recordMinutes(rec);
   const vol = recordVolume(rec);
-  const prevVol = prev ? recordVolume(prev) : 0;
+  const kc = recordKcalOf(rec);
+  const matched = base.matched;
   const top = MKEYS.slice().sort((a, b) => (sh.share[b] || 0) - (sh.share[a] || 0)).filter(m => sh.share[m] > 0).slice(0, 3);
   const row = (label, now, before, unit) => {
     const d = before ? Math.round((now - before) / before * 100) : null;
@@ -7867,22 +8187,38 @@ function historyAnalysisHTML(rec) {
       '<span class="b num">' + fmtNum(now) + unit + "</span>" +
       '<span class="d ' + (d === null ? "" : d >= 0 ? "up" : "dn") + ' num">' + (d === null ? "첫 기록" : (d > 0 ? "+" : "") + d + "%") + "</span></div>";
   };
+  const dates = base.rows.filter(r => r.prevAt).map(r => r.prevAt).sort();
+  const range = dates.length ? md(new Date(dates[0])) + (dates.length > 1 ? "~" + md(new Date(dates[dates.length - 1])) : "") : "";
+  const sub = matched
+    ? "수행 종목 직전 기록 대비 · " + matched + "종목" + (range ? " · " + range : "")
+    : "수행 종목 직전 기록 대비 · 직전 기록 있는 종목 없음";
+  const exRows = base.rows.filter(r => r.prevAt).slice(0, 6).map(r => {
+    const volMode = r.vol > 0 || r.prevVol > 0;
+    const nowV = volMode ? r.vol : r.sets;
+    const beforeV = volMode ? r.prevVol : r.prevSets;
+    const d = pctDelta(nowV, beforeV);
+    return '<div class="ha-ex"><span class="n">' + escHtml(r.ex.name) + '</span>' +
+      '<span class="v num">' + fmtNum(beforeV) + (volMode ? "kg" : "세트") + " → " + fmtNum(nowV) + (volMode ? "kg" : "세트") + "</span>" +
+      '<span class="d ' + (d === null ? "" : d >= 0 ? "up" : "dn") + ' num">' + (d === null ? "–" : (d > 0 ? "+" : "") + d + "%") + "</span></div>";
+  }).join("");
   return '<div class="card ha-card">' +
-    '<div class="ha-h"><div><div class="t">1회 분석</div><div class="sec-s">' + (prev ? mdLong(new Date(prev.at)) + " 같은 부위 대비" : "같은 부위 이전 기록 없음") + "</div></div>" +
+    '<div class="ha-h"><div><div class="t">1회 분석</div><div class="sec-s">' + sub + "</div></div>" +
       (prs.length ? '<span class="pr-badge big">🏆 ' + prs.length + "</span>" : "") + "</div>" +
     '<div class="ha-stats">' +
       '<div class="st"><div class="k">볼륨</div><div class="v num">' + fmtNum(vol) + "<small>kg</small></div></div>" +
       '<div class="st"><div class="k">세트</div><div class="v num">' + info.strengthSets + (info.cardioSets ? "<small>+" + info.cardioSets + "</small>" : "") + "</div></div>" +
       '<div class="st"><div class="k">시간</div><div class="v num">' + mins + "<small>분</small></div></div>" +
+      '<div class="st"><div class="k">예상 소모</div><div class="v num">' + fmtNum(kc.kcal) + "<small>kcal" + (kc.estimated ? " · 추정" : "") + "</small></div></div>" +
     "</div>" +
     '<div class="split-row num" style="justify-content:center;margin-top:8px">' + recordSplitLineHTML(rec) + "</div>" +
     (sh.total > 0
       ? '<div class="ha-radar"><div class="radar-wrap">' + radarSVG([{ values: sh.share, color: cv("--accent"), fill: "color-mix(in srgb, var(--accent) 16%, transparent)" }]) + "</div>" +
         '<div class="radar-legend">' + top.map(m => MUSCLES[m].short + " " + sh.share[m] + "%").join(" · ") + "</div></div>"
       : "") +
-    '<div class="ha-cmp">' + row("볼륨", vol, prevVol, "kg") + row("세트", info.strengthSets, prev ? recordPartInfo(prev).strengthSets : 0, "세트") + "</div>" +
+    '<div class="ha-cmp">' + row("볼륨", base.vol, base.prevVol, "kg") + row("세트", base.sets, base.prevSets, "세트") + "</div>" +
+    (exRows ? '<div class="ha-exlist">' + exRows + "</div>" : "") +
     (prs.length ? '<div class="ha-prs">' + prs.slice(0, 3).map(p => '<span class="pill amber">🏆 ' + p.ex.name + " " + (p.time ? fmtSec(p.best) : p.best.toFixed(1) + "kg") + "</span>").join("") + "</div>" : "") +
-    '<div class="feedback-card" style="margin-top:10px">' + IC.bolt + "<div>" + sessionFeedback(rec, prev, prs) + "</div></div>" +
+    '<div class="feedback-card" style="margin-top:10px">' + IC.bolt + "<div>" + sessionFeedback(rec, base, prs) + "</div></div>" +
   "</div>";
 }
 
@@ -7899,7 +8235,7 @@ function historyRecordHTML(rec) {
   }).join("");
   return '<div class="card hd-card">' +
     '<div class="hd-h"><div><div class="t">' + escHtml(rec.title) + (rec.feel ? ' <span class="feel-tag">' + FEEL_LABEL[rec.feel] + "</span>" : "") + "</div>" +
-      '<div class="sec-s num">' + recordBadgeText(rec) + "</div></div>" +
+      '<div class="sec-s num">' + recordBadgeText(rec) + " · " + fmtNum(recordKcalOf(rec).kcal) + " kcal" + (recordKcalOf(rec).estimated ? " (추정)" : "") + "</div></div>" +
       '<button class="btn ghost sm" data-act="openrec" data-id="' + rec.id + '">' + IC.pencil + " 수정</button></div>" +
     '<div class="hd-rows">' + (lines || '<div class="tiny" style="padding:6px 2px">종목이 없어요</div>') + "</div>" +
     '<div class="hd-acts">' +
@@ -8967,6 +9303,8 @@ function go(tab) {
 }
 function render() {
   ensureSoreDay();
+  /* v5.3 — 화면을 새로 그리면 세트 값도 새로 읽히므로 일괄 적용 스냅샷은 버린다 */
+  bulkSnaps = {};
   renderTopbar();
   $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab));
   if (state.tab === "home") renderHome();
@@ -9254,7 +9592,12 @@ function saveCustomEx() {
 }
 
 /* ---------- 운동 완료 피드백 ---------- */
-function openFeel() {
+function openFeel(skipCheck) {
+  /* v5.3 — 0kg 세트가 있으면 저장 전에 한 번 확인한다 (feelopen 입구도 같이 커버) */
+  if (!skipCheck) {
+    const suspects = zeroWeightSuspects();
+    if (suspects.length) { openZeroWeightCheck(suspects); return; }
+  }
   const st = sessionStats();
   openSheet({
     kind: "feel",
@@ -9597,6 +9940,9 @@ document.addEventListener("click", (e) => {
   if (navBtn) {
     haptic(6);
     const t = navBtn.dataset.tab;
+    /* v5.3 — 기록 탭은 들어올 때마다(재탭 포함) 가장 최근 기록 날짜를 고른다.
+       gosession·histmonth·histtoday·histday 는 각자 목표 날짜를 넣으므로 건드리지 않는다. */
+    if (t === "history") enterHistoryTab();
     if (t === state.tab) { navReset(t); return; }
     go(t);
     return;
@@ -9642,6 +9988,13 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "hpbuild": buildHomePlan(); break;
+    case "hpnext": {
+      ensureHomePlan();
+      state.homePlan.next = ["none", "pt", "rest"].indexOf(el.dataset.v) >= 0 ? el.dataset.v : "none";
+      saveState(true);
+      preserveScroll(() => render());
+      break;
+    }
     case "hpstart": startFromHomeRec(); break;
     case "hprecacc": {
       const list = state.homeRecOpen || (state.homeRecOpen = []);
@@ -9772,8 +10125,16 @@ document.addEventListener("click", (e) => {
       setTimeout(() => openRecordPicker(id), recordDraft && recordDraftId === id ? 0 : 80);
       break;
     }
-    case "recaddclose": resetSheetFilters(); if (recordDraft) renderRecordSheet(true); else closeSheet(); break;
-    case "recaddpick": addEntryToRecordDraft(ex); break;
+    case "recaddclose": recordReplaceEi = null; resetSheetFilters(); if (recordDraft) renderRecordSheetWithSavedScroll(); else closeSheet(); break;
+    case "recaddpick": recordReplaceEi = null; addEntryToRecordDraft(ex); break;
+    /* v5.3 — 완료 기록 수정 시트에서 종목 교체 */
+    case "recreplace": {
+      const ei2 = +el.dataset.e;
+      if (!recordDraft || !recordDraft.entries[ei2]) break;
+      openRecordPicker(recordDraftId, ei2);
+      break;
+    }
+    case "recreplacepick": replaceRecordEntry(ex); break;
 
     /* ===== v5 — 오운완 사진 ===== */
     case "photopick": openPhotoPicker(el.dataset.date); break;
@@ -10252,7 +10613,8 @@ document.addEventListener("click", (e) => {
             state.session.active = nxt.uid;
             const nx = EX_BY_ID[nxt.exId];
             toast("이 종목 완료 — 다음은 " + (nx ? nx.name : "다음 종목"));
-            setTimeout(() => focusCard(nxt.uid, true), 320);
+            /* v5.3 — 방금 세트 값을 고쳤다면 자동 이동을 잠시 미룬다 */
+            if (canAutoJump()) setTimeout(() => focusCard(nxt.uid, true, true), 320);
           }
         }
       }
@@ -10396,6 +10758,20 @@ document.addEventListener("click", (e) => {
     case "savesession": openFeel(); break;
     case "feelopen": openFeel(); break;
     case "feel": doSaveSession(el.dataset.v); break;
+    /* v5.3 — 0kg 확인 시트 */
+    case "zerokgsave": closeSheet(); openFeel(true); break;
+    case "zerokgfix": {
+      const first = pendingZero && pendingZero[0];
+      pendingZero = null;
+      closeSheet();
+      if (first) {
+        if (state.session) state.session.active = first.en.uid;
+        focusCard(first.en.uid, true);
+        updateFlowbar();
+        toast(first.ex.name + " 세트의 무게를 고쳐 주세요", 3200);
+      }
+      break;
+    }
 
     /* 부위별 과거 루틴 */
     case "routemuscle": {
@@ -10572,6 +10948,7 @@ document.addEventListener("input", (e) => {
     const en = recordDraft.entries[+parts[0]];
     const s = en && en.sets && en.sets[+parts[1]];
     if (s) {
+      lastSetEditAt = Date.now();
       if (t.dataset.u && parts[2] === "r") {
         const v = readPair(t.closest(".rec-set"));
         if (v !== null) s.r = v;
@@ -10614,6 +10991,7 @@ document.addEventListener("input", (e) => {
   if (t.dataset && t.dataset.cz && state.session) {
     const en = entryOf(t.dataset.uid) || state.session.entries.find(x => x.exId === t.dataset.ex);
     if (!en) return;
+    if (t.dataset.cz === "minutes") lastSetEditAt = Date.now();
     if (!en.cardio) en.cardio = czDefault(EX_BY_ID[en.exId]);
     const k = t.dataset.cz, sc = t.dataset.scope;
     const raw = sanitizeNumInput(t, true);
@@ -10638,6 +11016,7 @@ document.addEventListener("input", (e) => {
     if (!en) return;
     const s = en.sets[+t.dataset.i];
     if (!s) return;
+    lastSetEditAt = Date.now();   /* v5.3 — 편집 직후 자동 이동 보류 기준 */
     if (t.dataset.u) {
       const v = readPair(t.closest(".sr"));
       if (v === null) return;
@@ -10665,6 +11044,32 @@ document.addEventListener("touchstart", (e) => {
   if (a) lastActPointerAt = Date.now();
 }, { capture: true, passive: true });
 function actGuard() { return Date.now() - lastActPointerAt < 500; }
+/* v5.3 — 무게·횟수(분·초)를 같은 줄에서 함께 고쳐도 둘 다 일괄 적용되도록 줄 스냅샷을 쓴다
+   (다음 줄 포커스가 먼저 들어와도 앞 줄 스냅샷을 덮지 않도록 줄 키별로 보괴한다) */
+let bulkSnaps = {};
+let recBulkSnaps = {};
+function rowSnapKey(en, i) { return en.uid + "|" + i; }
+function snapshotRow(t) {
+  if (!(t.dataset && t.dataset.f && t.dataset.ex && state.session)) return;
+  const en = state.session.entries.find(x => x.exId === t.dataset.ex);
+  const i = +t.dataset.i;
+  const s = en && en.sets && en.sets[i];
+  if (!s) return;
+  const key = rowSnapKey(en, i);
+  if (bulkSnaps[key]) return;
+  bulkSnaps[key] = { uid: en.uid, exId: en.exId, i, w: +s.w || 0, r: Math.max(0, Math.round(+s.r || 0)) };
+}
+function snapshotRecordRow(t) {
+  if (!(recordDraft && t.dataset && t.dataset.rs)) return;
+  const rp = t.dataset.rs.split(":");
+  const ei = +rp[0], si = +rp[1];
+  const en = recordDraft.entries[ei];
+  const s = en && en.sets && en.sets[si];
+  if (!s) return;
+  const key = ei + "|" + si;
+  if (recBulkSnaps[key]) return;
+  recBulkSnaps[key] = { ei, i: si, w: +s.w || 0, r: Math.max(0, Math.round(+s.r || 0)) };
+}
 /* 무게·횟수·시간을 고치고 입력칸에서 빠지면 ‘뒤 세트 일괄 적용’ 팝업 */
 function fireBulk(t, force) {
   if (!(t.dataset && t.dataset.f && t.dataset.ex && state.session)) return;
@@ -10673,24 +11078,37 @@ function fireBulk(t, force) {
   const en = state.session.entries.find(x => x.exId === t.dataset.ex);
   if (!en) return;
   const ex = EX_BY_ID[en.exId];
-  /* 플랭크 종류만 일괄 팝업 제외 — 나머지 시간 종목은 무게·횟수처럼 뒤 세트도 맞춘다 */
-  if (f === "r" && isTimeExercise(ex) && isPlankExercise(ex)) return;
   const i = +t.dataset.i;
   if (!(i >= 0) || i >= en.sets.length - 1) return;
-  if (en.sets[i].done) return;
-  const nowV = t.dataset.u ? readPair(t.closest(".sr")) : (t.value === "" ? 0 : +t.value);
-  if (nowV === null) return;
-  const prev = t.dataset.old;
-  if (prev === undefined || +prev === +nowV) return;
-  const restN = en.sets.slice(i + 1).filter(s => !s.done).length;
+  const s = en.sets[i];
+  if (!s || s.done) return;
+  /* 플랭크 종류만 일괄 팝업 제외 — 나머지 시간 종목은 무게·횟수처럼 뒤 세트도 맞춘다 */
+  const snap = bulkSnaps[rowSnapKey(en, i)] || null;
+  const changes = [];
+  if (snap) {
+    if (+s.w !== +snap.w) changes.push({ field: "w", value: +s.w || 0 });
+    if (Math.round(+s.r || 0) !== +snap.r) changes.push({ field: "r", value: Math.max(0, Math.round(+s.r || 0)) });
+  } else {
+    const nowV = t.dataset.u ? readPair(t.closest(".sr")) : (t.value === "" ? 0 : +t.value);
+    if (nowV === null) return;
+    const prev = t.dataset.old;
+    if (prev === undefined || +prev === +nowV) return;
+    changes.push({ field: f, value: nowV });
+  }
+  if (isTimeExercise(ex) && isPlankExercise(ex) && changes.every(c => c.field === "r")) return;
+  if (!changes.length) return;
+  const restN = en.sets.slice(i + 1).filter(x => !x.done).length;
   if (!restN) return;
   const sheet = $("#sheet");
   if (!force && sheet && sheet.classList.contains("on")) return;
   if (!force && actGuard()) return;
-  t.dataset.old = String(nowV);
-  openBulkSheet({ uid: en.uid, ex: en.exId, i, field: f, value: nowV, count: restN });
+  if (t.dataset.u) t.dataset.old = String(Math.max(0, Math.round(+s.r || 0)));
+  else t.dataset.old = String(s[f] === "" || s[f] === undefined ? "" : +s[f]);
+  if (snap) { snap.w = +s.w || 0; snap.r = Math.max(0, Math.round(+s.r || 0)); }
+  else bulkSnaps[rowSnapKey(en, i)] = { uid: en.uid, exId: en.exId, i, w: +s.w || 0, r: Math.max(0, Math.round(+s.r || 0)) };
+  openBulkSheet({ uid: en.uid, ex: en.exId, i, field: changes[changes.length - 1].field, value: changes[changes.length - 1].value, changes, count: restN });
 }
-/* 지난 기록 편집(record) 세트에서도 같은 팝업 — v5.1 #3 */
+/* 지난 기록 편집(record) 세트에서도 같은 팝업 — v5.1 #3 · v5.3 두 칸 동시 */
 function fireRecordBulk(t) {
   if (!(recordDraft && t.dataset && t.dataset.rs)) return;
   if (sheetKind !== "record") return;
@@ -10700,17 +11118,31 @@ function fireRecordBulk(t) {
   const en = recordDraft.entries[ei];
   if (!en || !en.sets) return;
   const ex = EX_BY_ID[en.exId];
-  if (f === "r" && isTimeExercise(ex) && isPlankExercise(ex)) return;
   if (!(si >= 0) || si >= en.sets.length - 1) return;
-  const nowV = t.dataset.u ? readPair(t.closest(".rec-set")) : (t.value === "" ? 0 : +t.value);
-  if (nowV === null) return;
-  const prev = t.dataset.old;
-  if (prev === undefined || +prev === +nowV) return;
+  const s = en.sets[si];
+  if (!s) return;
+  const snap = recBulkSnaps[ei + "|" + si] || null;
+  const changes = [];
+  if (snap) {
+    if (+s.w !== +snap.w) changes.push({ field: "w", value: +s.w || 0 });
+    if (Math.round(+s.r || 0) !== +snap.r) changes.push({ field: "r", value: Math.max(0, Math.round(+s.r || 0)) });
+  } else {
+    const nowV = t.dataset.u ? readPair(t.closest(".rec-set")) : (t.value === "" ? 0 : +t.value);
+    if (nowV === null) return;
+    const prev = t.dataset.old;
+    if (prev === undefined || +prev === +nowV) return;
+    changes.push({ field: f, value: nowV });
+  }
+  if (isTimeExercise(ex) && isPlankExercise(ex) && changes.every(c => c.field === "r")) return;
+  if (!changes.length) return;
   const restN = en.sets.length - si - 1;
   if (!restN) return;
   if (actGuard()) return;
-  t.dataset.old = String(nowV);
-  openBulkSheet({ mode: "record", ei, ex: en.exId, i: si, field: f, value: nowV, count: restN });
+  if (t.dataset.u) t.dataset.old = String(Math.max(0, Math.round(+s.r || 0)));
+  else t.dataset.old = String(s[f] === "" || s[f] === undefined ? "" : +s[f]);
+  if (snap) { snap.w = +s.w || 0; snap.r = Math.max(0, Math.round(+s.r || 0)); }
+  else recBulkSnaps[ei + "|" + si] = { ei, i: si, w: +s.w || 0, r: Math.max(0, Math.round(+s.r || 0)) };
+  openBulkSheet({ mode: "record", ei, ex: en.exId, i: si, field: changes[changes.length - 1].field, value: changes[changes.length - 1].value, changes, count: restN });
 }
 function scheduleRecordBulk(t) {
   const row = t.closest(".rec-set");
@@ -10779,6 +11211,7 @@ document.addEventListener("focusin", (e) => {
       if (rp[2] === "r" && t.dataset.u) t.dataset.old = String(Math.max(0, Math.round(+rs.r || 0)));
       else t.dataset.old = String(rs[rp[2]] === "" || rs[rp[2]] === undefined ? "" : +rs[rp[2]]);
     }
+    snapshotRecordRow(t);
   }
   if (t.dataset && t.dataset.f && t.dataset.ex && state.session) {
     const en = state.session.entries.find(x => x.exId === t.dataset.ex);
@@ -10787,7 +11220,15 @@ document.addEventListener("focusin", (e) => {
       if (t.dataset.u) t.dataset.old = String(Math.max(0, Math.round(+s.r || 0)));
       else t.dataset.old = String(s[t.dataset.f] === "" || s[t.dataset.f] === undefined ? "" : +s[t.dataset.f]);
     }
+    snapshotRow(t);
     if (state.session.active !== (en && en.uid) && en) { state.session.active = en.uid; updateNowbar(); }
+  }
+  /* v5.3 — 유산소 분 입력을 시작하면 플로우바도 유산소를 가리키게 */
+  if (t.dataset && t.dataset.cz && state.session) {
+    const en = entryOf(t.dataset.uid) || state.session.entries.find(x => x.exId === t.dataset.ex);
+    if (en && t.dataset.cz === "minutes") {
+      if (state.session.active !== en.uid) { state.session.active = en.uid; updateNowbar(); }
+    }
   }
   /* iOS 숫자 키패드에는 '완료' 키가 없어 대신 띄우는 버튼 */
   const kb = $("#kbDone");
