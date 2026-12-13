@@ -5262,6 +5262,10 @@ function hpTitle(rec) {
 }
 
 /* ---------- 추천 이유 (v5.3 — 목표 시간에 맞춘 종목·세트 예산을 첫 줄에) ---------- */
+function hpJosa(word) {
+  const c = String(word || "").charCodeAt(String(word || "").length - 1);
+  return word + ((c - 0xAC00) % 28 ? "이" : "가");
+}
 function hpReason(targets, nStrength, goal, budget) {
   const g = inbodyGoal();
   const N = m => MUSCLES[m].name;
@@ -5276,7 +5280,7 @@ function hpReason(targets, nStrength, goal, budget) {
   })[0];
   const weakSets = Math.round(W.byMuscle[weak] ? W.byMuscle[weak].sets : 0);
   const avgLoad = Math.round(targets.reduce((a, m) => a + recPctOf(B, m), 0) / Math.max(1, targets.length));
-  const line2 = "오늘 " + targets.map(N).join("·") + " 부하 " + avgLoad + "% · 이번 주 " + MUSCLES[weak].name + "이 " + weakSets + "세트로 가장 적어 먼저 채웠어요.";
+  const line2 = "오늘 " + targets.map(N).join("·") + " 부하 " + avgLoad + "% · 이번 주 " + hpJosa(MUSCLES[weak].name) + " " + weakSets + "세트로 가장 적어 먼저 채웠어요.";
   const bits = [];
   if (budget && budget.sets > 0) bits.push((goal.strength > 0 ? goal.strength + "분에 맞춰 " : "") + "근력 " + nStrength + "종목 · " + budget.sets + "세트");
   if (budget && budget.twoParts) bits.push("시간상 2부위 위주");
