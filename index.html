@@ -4104,7 +4104,8 @@ function progressionFor(ex) {
   const t = targetSetFor(ex);
   if (!t) return null;
   const l = lastEntryOf(ex.id);
-  const at = l ? l.rec.at : null;
+  if (!l) return null;              /* 기록이 없으면 도전 칩은 띄우지 않는다 (목표는 카드에 표시) */
+  const at = l.rec.at;
   if (t.time) {
     if (t.first || t.note === "최고") return { kind: "hold", from: t.target, reps: t.target, at, months: t.months };
     return { kind: "reps", unit: "초", from: t.base, to: t.target, at, months: t.months };
