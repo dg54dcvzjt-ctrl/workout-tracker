@@ -4218,8 +4218,9 @@ function validateBackup(obj) {
 function applyBackup(obj, opts) {
   opts = opts || {};
   obj = migrateBackup(obj);
-  /* 복원 전 상태를 따로 저장해 두고, 토스트의 실행취소로 되돌릴 수 있게 한다 */
-  stashPreviousState();
+  /* 복원 전 상태를 따로 저장해 두고, 토스트의 실행취소로 되돌릴 수 있게 한다
+     (스냅샷을 되돌리는 중에는 현재 스냅샷을 덮어쓰지 않는다) */
+  if (!opts.skipStash) stashPreviousState();
   const localFav = Array.isArray(state.favEx) ? state.favEx.slice() : [];
   state.profile = { name: (obj.profile && typeof obj.profile.name === "string" && obj.profile.name.trim()) ? obj.profile.name.trim() : DEFAULT_PROFILE.name };
   if (Array.isArray(obj.inbody)) {
@@ -4296,7 +4297,7 @@ function restorePreviousState() {
     if (!raw) return false;
     const obj = JSON.parse(raw);
     if (!obj || !Array.isArray(obj.records)) return false;
-    applyBackup(obj, { replaceFav: true });
+    applyBackup(obj, { replaceFav: true, skipStash: true });
     return true;
   } catch (e) { return false; }
 }
