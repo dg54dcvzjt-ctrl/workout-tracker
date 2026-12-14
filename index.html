@@ -677,6 +677,8 @@ body.nb-on .kb-done{bottom:calc(var(--nav-h) + 78px + env(safe-area-inset-bottom
 .ex-h .move-btns button:disabled{opacity:.25}
 .ex-h .move-btns svg{width:11px;height:11px}
 .ex-card.flash{outline:2px solid color-mix(in srgb,var(--accent) 62%,transparent);outline-offset:2px}
+.gitem.flash{outline:2px solid color-mix(in srgb,var(--accent) 62%,transparent);outline-offset:2px;background:var(--accent-soft)}
+.prow.flash{outline:2px solid color-mix(in srgb,var(--accent) 62%,transparent);outline-offset:2px;border-radius:14px}
 .ex-card.active{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 1px 2px rgba(16,18,24,.04),0 8px 22px -16px color-mix(in srgb,var(--accent) 60%,transparent)}
 .sess-bar{display:flex;gap:6px;align-items:stretch;margin:8px 0 0}
 .sess-bar .sb{flex:1;display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line);text-align:left;box-shadow:var(--shadow-sm);min-width:0}
@@ -1201,6 +1203,38 @@ body.dragging .prow{transition:transform .1s ease}
 .plan-empty .pe-ico{font-size:30px;line-height:1;margin-bottom:8px}
 .plan-empty b{display:block;font-size:15px;font-weight:800;letter-spacing:-.03em}
 .plan-empty span{display:block;font-size:11.5px;color:var(--ink3);font-weight:600;line-height:1.5;margin-top:5px}
+
+/* ---------- v5.4 ---------- */
+/* 세트 표 — 맨몸(track:body)은 입력칸이 하나뿐이라 열을 줄인다 */
+.sets.t-body .sh,.sets.t-body .sr{grid-template-columns:28px 1fr 26px 30px}
+.sets.t-body.planmode .sh,.sets.t-body.planmode .sr{grid-template-columns:28px 1fr 30px}
+.sets.t-body.planmode .sh i:last-child{display:none}
+/* 편측 배지 */
+.uni{display:inline-flex;align-items:center;height:14px;padding:0 4px;margin-left:3px;border-radius:5px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent-ink);font-size:8.5px;font-weight:800;letter-spacing:-.02em;font-style:normal;vertical-align:1px}
+/* 운동하기 상단 ‘모두 완료’ 44px 아이콘 버튼 */
+.sess-bar .sb-all{width:44px;flex:none;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--accent-ink);box-shadow:var(--shadow-sm)}
+.sess-bar .sb-all svg{width:19px;height:19px}
+.sess-bar .sb-all:active{background:var(--accent-soft)}
+/* 모두 완료 확인 시트 — 3종 토글 */
+.adone-list{display:flex;gap:7px;margin-top:10px}
+.adone-list button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);font-size:11.5px;font-weight:800;color:var(--ink2)}
+.adone-list button .n{font-size:9.5px;font-weight:700;color:var(--ink3)}
+.adone-list button.on{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink)}
+.adone-list button.on .n{color:var(--accent-ink);opacity:.8}
+.adone-list button:disabled{opacity:.4}
+/* 기록 수정 시트 — 유산소·스트레칭 시간 칩 */
+.tchip{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:7px;background:var(--surface);border:1px solid var(--line-strong);font-size:10.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.tchip b{font-weight:800;color:var(--ink)}
+.tchip:active{background:var(--surface2)}
+/* v5.4 1회 안내 배너 */
+.v54-note{position:relative;padding:11px 34px 11px 13px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.v54-note .t{font-size:12.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:5px}
+.v54-note ul{margin:6px 0 0;padding-left:15px}
+.v54-note li{font-size:11px;line-height:1.5;color:var(--ink2);font-weight:600}
+.v54-note .x{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--surface2);color:var(--ink3)}
+.v54-note .x svg{width:13px;height:13px}
+/* 수행 이력이 없는 부위 행 — 더보기 안에서 돌게 보이게 */
+.hm-row.nohist .hm-nm,.hm-row.nohist .hm-pct{opacity:.55}
 </style>
 </head>
 <body>
@@ -1275,15 +1309,20 @@ const MUSCLES = {
   core:       { name: "코어",   short: "코어",   view: "front" },
   glutes:     { name: "둔근",   short: "둔근",   view: "back"  },
   quads:      { name: "앞벅지", short: "앞벅지", view: "front" },
-  hamstrings: { name: "뒤벅지", short: "뒤벅지", view: "back"  }
+  hamstrings: { name: "뒤벅지", short: "뒤벅지", view: "back"  },
+  /* v5.4 — 12부위 세분화 (7개 상수를 한 묶음으로 넣어야 화면이 비지 않는다) */
+  adductors:  { name: "내전근", short: "내전근", view: "front" },
+  abductors:  { name: "외전근", short: "외전근", view: "back"  },
+  calves:     { name: "종아리", short: "종아리", view: "back"  }
 };
 const MKEYS = Object.keys(MUSCLES);
 
 /* 앞단 부위 필터 — MUSCLES 상세 명칭으로 통일 (하체·팔 같은 뭉뚱그린 표기 없음) */
-const EX_CATS = ["전체", "가슴", "등", "어깨", "이두", "삼두", "코어", "둔근", "앞벅지", "뒤벅지", "스트레칭", "유산소"];
+const EX_CATS = ["전체", "가슴", "등", "어깨", "이두", "삼두", "코어", "둔근", "앞벅지", "뒤벅지", "내전근", "외전근", "종아리", "스트레칭", "유산소"];
 const CAT_COLOR = {
   "가슴": "#2E7CF6", "등": "#0E9F6E", "어깨": "#5B6BE8", "이두": "#C2410C", "삼두": "#B45309",
   "코어": "#6B5BD2", "둔근": "#DD8A14", "앞벅지": "#D97706", "뒤벅지": "#B7791F",
+  "내전근": "#8B5CF6", "외전근": "#0EA5E9", "종아리": "#64748B",
   "스트레칭": "#12A594", "유산소": "#D6409F"
 };
 /* 자동 추천(5번)은 최근 2달(60일) 수행 이력이 있는 종목만 */
@@ -1312,14 +1351,18 @@ const MUSCLE_META = {
   core:       { hl: 30, cap: 6 },
   glutes:     { hl: 66, cap: 8 },
   quads:      { hl: 66, cap: 10 },
-  hamstrings: { hl: 60, cap: 8 }
+  hamstrings: { hl: 60, cap: 8 },
+  /* 작은 근육군 = 회복이 빠르고 100% 기준 세트도 적다 */
+  adductors:  { hl: 48, cap: 4 },
+  abductors:  { hl: 44, cap: 4 },
+  calves:     { hl: 36, cap: 6 }
 };
 
 /* 주간 목표 유효 세트 (Hevy 스타일 진행률) */
-const WEEK_TARGET = { chest: 10, back: 14, shoulders: 8, biceps: 6, triceps: 6, core: 8, glutes: 10, quads: 12, hamstrings: 8 };
+const WEEK_TARGET = { chest: 10, back: 14, shoulders: 8, biceps: 6, triceps: 6, core: 8, glutes: 10, quads: 12, hamstrings: 8, adductors: 4, abductors: 4, calves: 6 };
 
-/* 인바디 결손/우선순위 가중치 (가슴·햄스트링·코어 우선) */
-const PRIORITY = { chest: 1.40, hamstrings: 1.30, core: 1.20, back: 1.00, quads: 0.90, glutes: 0.85, shoulders: 0.80, triceps: 0.60, biceps: 0.60 };
+/* 인바디 결손/우선순위 가중치 (가슴·햄스트링·코어 우선 · 새 3부위는 전체 회복을 흔들지 않게 낮게) */
+const PRIORITY = { chest: 1.40, hamstrings: 1.30, core: 1.20, back: 1.00, quads: 0.90, glutes: 0.85, shoulders: 0.80, triceps: 0.60, biceps: 0.60, calves: 0.60, adductors: 0.45, abductors: 0.45 };
 
 const TIP_LABELS = { seat: "의자 · 세팅", grip: "그립 · 각도", target: "자극 포인트", caution: "주의사항" };
 
@@ -1376,7 +1419,7 @@ const EX_BASE = [
           grip:"손바닥이 서로 마주 보게(V그립) 잡으면 등 가운데 자극이 잘 와요.",
           target:"당길 때 견갑을 먼저 모으고, 돌려줄 때 등을 길게 늘여요.",
           caution:"무게를 놓을 때 어깨가 앞으로 빠지지 않게 천천히 돌려주세요." } },
-  { id:"one_arm_row", name:"원 암 시티드 로우", en:"One-Arm Seated Row", cat:"등", type:"케이블", prim:["back"], sec:["biceps"],
+  { id:"one_arm_row", name:"원 암 시티드 로우", en:"One-Arm Seated Row", cat:"등", type:"케이블", prim:["back"], sec:["biceps"], unilateral:true,
     tip:{ seat:"한 손으로 머신을 잡아 몸통을 고정하고 반대손으로 손잡이를 잡아요.",
           grip:"손목이 꺾이지 않게 일자로. 팔꿈치가 몸통 가까이 지나가요.",
           target:"등 한쪽이 꽉 접히는 느낌. 몸통이 돌아가지 않는 게 핵심이에요.",
@@ -1386,16 +1429,16 @@ const EX_BASE = [
           grip:"어깨너비 1.5배 넓게, 엄지로 감싸 잡아요.",
           target:"팔이 아니라 겨드랑이 아래(광배)가 접히는 느낌. 가슴을 들어요.",
           caution:"목 뒤로 당기지 말고 앞쪽으로. 허리가 뜨면 무게가 큰 거예요." } },
-  { id:"assisted_chinup", name:"어시스트 친업", en:"Assisted Chin-up", cat:"등", type:"머신", prim:["back"], sec:["biceps"],
+  { id:"assisted_chinup", name:"어시스트 친업", en:"Assisted Chin-up", cat:"등", type:"머신", prim:["back"], sec:["biceps"], track:"assist", mechanic:"compound", restSec:90,
     tip:{ seat:"보조 무게를 충분히 걸고 시작해요(내 몸무게 − 보조).",
           grip:"어깨너비로, 손등이 몸을 향하게 잡아요.",
           target:"내려갈 때 3초 천천히 — 하강이 더 중요해요.",
           caution:"어깨가 으쓱 올라간 채 시작하지 않기. 통증이 있으면 보조를 늘려요." } },
-  { id:"pullup", name:"풀업", en:"Pull-up", cat:"등", type:"맨몸", prim:["back"], sec:["biceps","core"],
+  { id:"pullup", name:"풀업", en:"Pull-up", cat:"등", type:"맨몸", prim:["back"], sec:["biceps","core"], level:"expert", mechanic:"compound",
     cue:"가슴을 바 쪽으로 끌어올린다는 느낌. 어깨가 귀에 닿지 않게 시작해요." },
   { id:"barbell_row", name:"바벨 벤트오버 로우", en:"Barbell Bent-over Row", cat:"등", type:"바벨", prim:["back"], sec:["biceps","hamstrings"],
     cue:"상체 45° 숙이고 허리를 편 채 배꼽 쪽으로 당겨요. 몸통 반동 금지." },
-  { id:"db_row", name:"덤벨 원암 로우", en:"Dumbbell One-Arm Row", cat:"등", type:"덤벨", prim:["back"], sec:["biceps"],
+  { id:"db_row", name:"덤벨 원암 로우", en:"Dumbbell One-Arm Row", cat:"등", type:"덤벨", prim:["back"], sec:["biceps"], unilateral:true,
     cue:"한 손은 벤치에 짚고 등판을 평평하게. 팔꿈치를 골반 쪽으로 당겨요." },
   { id:"tbar_row", name:"티바 로우", en:"T-Bar Row", cat:"등", type:"바벨", prim:["back"], sec:["biceps"],
     cue:"가슴을 패드에 붙이고 견갑을 모은 채 배 쪽으로 당겨요." },
@@ -1411,7 +1454,7 @@ const EX_BASE = [
     cue:"몸을 일직선으로 유지한 채 가슴이 바에 닿게 당겨요." },
   { id:"machine_row", name:"머신 시티드 로우", en:"Machine Seated Row", cat:"등", type:"머신", prim:["back"], sec:["biceps"],
     cue:"가슴 패드에 기대 견갑을 모으고 팔꿈치를 뒤로 보내요." },
-  { id:"single_lat_pulldown", name:"원 암 랫 풀다운", en:"Single-Arm Lat Pulldown", cat:"등", type:"케이블", prim:["back"], sec:["biceps"],
+  { id:"single_lat_pulldown", name:"원 암 랫 풀다운", en:"Single-Arm Lat Pulldown", cat:"등", type:"케이블", prim:["back"], sec:["biceps"], unilateral:true,
     cue:"한쪽 광배가 접히는 느낌에 집중. 몸통이 돌아가지 않게." },
 
   /* ================= 어깨 ================= */
@@ -1467,7 +1510,7 @@ const EX_BASE = [
     cue:"겨드랑이를 패드에 붙이고 팔꿈치를 완전히 펴지 않게 끝에서 멈춰요." },
   { id:"incline_db_curl", name:"인클라인 덤벨 컬", en:"Incline Dumbbell Curl", cat:"이두", type:"덤벨", prim:["biceps"], sec:[],
     cue:"벤치에 기대 팔을 뒤로 늘린 상태에서 시작 — 이두가 길게 늘어나요." },
-  { id:"concentration_curl", name:"컨센트레이션 컬", en:"Concentration Curl", cat:"이두", type:"덤벨", prim:["biceps"], sec:[],
+  { id:"concentration_curl", name:"컨센트레이션 컬", en:"Concentration Curl", cat:"이두", type:"덤벨", prim:["biceps"], sec:[], unilateral:true,
     cue:"팔꿈치를 허벅지 안쪽에 고정하고 이두만 조여요." },
   { id:"machine_curl", name:"머신 컬", en:"Machine Curl", cat:"이두", type:"머신", prim:["biceps"], sec:[],
     cue:"팔꿈치 축에 맞춰 앉아 천천히. 내릴 때 3초." },
@@ -1491,13 +1534,13 @@ const EX_BASE = [
     cue:"상체를 세운 채 팔꿈치를 뒤로 굽혀 내려가요. 어깨 아프면 깊이 줄이기." },
   { id:"close_grip_bench", name:"클로즈 그립 벤치프레스", en:"Close-Grip Bench Press", cat:"삼두", type:"바벨", prim:["triceps"], sec:["chest","shoulders"],
     cue:"어깨너비로 잡고 팔꿈치를 몸통 가까이 붙여 밀어요." },
-  { id:"db_kickback", name:"덤벨 킥백", en:"Dumbbell Kickback", cat:"삼두", type:"덤벨", prim:["triceps"], sec:[],
+  { id:"db_kickback", name:"덤벨 킥백", en:"Dumbbell Kickback", cat:"삼두", type:"덤벨", prim:["triceps"], sec:[], unilateral:true,
     cue:"상체를 숙이고 팔꿈치를 옆구리에 고정한 채 뒤로 펴요." },
   { id:"bench_dip", name:"벤치 딥스", en:"Bench Dip", cat:"삼두", type:"맨몸", prim:["triceps"], sec:["shoulders"],
     cue:"벤치에 손을 짚고 팔꿈치를 뒤로 굽혀 내려가요. 몸통은 벤치 가까이." },
 
   /* ================= 코어 ================= */
-  { id:"plank", name:"플랭크", en:"Plank", cat:"코어", type:"맨몸", prim:["core"], sec:[],
+  { id:"plank", name:"플랭크", en:"Plank", cat:"코어", type:"맨몸", prim:["core"], sec:[], level:"beginner", restSec:45,
     tip:{ seat:"팔꿈치가 어깨 바로 아래, 발은 어깨너비로.",
           grip:"손바닥을 모으거나 주먹을 가볍게 쥐어요.",
           target:"갈비뼈를 내리고 엉덩이를 살짝 말아 복부에 힘. 30~40초 × 2~3세트.",
@@ -1520,7 +1563,7 @@ const EX_BASE = [
     cue:"무릎을 꿇고 로프를 머리에 대고 복부로 말아 내려요. 엉덩이는 고정." },
   { id:"russian_twist", name:"러시안 트위스트", en:"Russian Twist", cat:"코어", type:"덤벨", prim:["core"], sec:[],
     cue:"상체를 살짝 뒤로 눕히고 갈비뼈를 좌우로 돌려요. 팔은 고정." },
-  { id:"side_plank", name:"사이드 플랭크", en:"Side Plank", cat:"코어", type:"맨몸", timeSec:true, prim:["core"], sec:[],
+  { id:"side_plank", name:"사이드 플랭크", en:"Side Plank", cat:"코어", type:"맨몸", timeSec:true, prim:["core"], sec:[], unilateral:true,
     cue:"팔꿈치 아래에 어깨를 두고 몸이 일직선. 골반이 떨어지지 않게." },
   { id:"hollow_hold", name:"할로우 홀드", en:"Hollow Hold", cat:"코어", type:"맨몸", timeSec:true, prim:["core"], sec:[],
     cue:"허리를 바닥에 붙이고 팔·다리를 띄워 버텨요. 허리가 뜨면 무릎 굽혀요." },
@@ -1534,7 +1577,7 @@ const EX_BASE = [
     cue:"옆에서 당기는 힘에 버티며 앞으로 밀어요. 몸통이 돌아가지 않게." },
 
   /* ================= 둔근 ================= */
-  { id:"monster_glute", name:"몬스터 글루트 머신", en:"Monster Glute", cat:"둔근", type:"머신", prim:["glutes"], sec:["hamstrings"],
+  { id:"monster_glute", name:"몬스터 글루트 머신", en:"Monster Glute", cat:"둔근", type:"머신", prim:["glutes"], sec:["hamstrings","abductors"],
     tip:{ seat:"발을 어깨너비로 두고 발뒤꿈치로 바닥을 밀어요. 상체는 살짝 앞으로.",
           grip:"손잡이를 잡고 골반만 뒤로 접는 느낌으로.",
           target:"엉덩이 아래쪽이 꽉 조이는 지점에서 1초 멈춰요.",
@@ -1544,7 +1587,7 @@ const EX_BASE = [
           grip:"패드를 골반에 걸치고 턱은 살짝 당겨요.",
           target:"올라갈 때 갈비뼈를 내리고 엉덩이를 조여요. 허리로 젖히지 않기.",
           caution:"허리가 꺾이면 자극이 허리로 가요. 무게보다 골반 각도예요." } },
-  { id:"hip_abduction", name:"머신 힙 어브덕션", en:"Machine Hip Abduction", cat:"둔근", type:"머신", prim:["glutes"], sec:[],
+  { id:"hip_abduction", name:"머신 힙 어브덕션", en:"Machine Hip Abduction", cat:"외전근", type:"머신", prim:["abductors"], sec:["glutes"], mechanic:"isolation", restSec:60,
     tip:{ seat:"등을 붙이고 앉아 패드를 무릎 바깥에 대요.",
           grip:"상체를 살짝 앞으로 숙이면 중둔근 자극이 커져요.",
           target:"무릎을 벌릴 때 2초 버티고 천천히. 옆 엉덩이(중둔근)예요.",
@@ -1556,17 +1599,17 @@ const EX_BASE = [
           caution:"허리가 말리면 위험. 가벼운 무게로 힌지부터 익혀요." } },
   { id:"barbell_hip_thrust", name:"바벨 힙 쓰러스트", en:"Barbell Hip Thrust", cat:"둔근", type:"바벨", prim:["glutes"], sec:["hamstrings"],
     cue:"등 상부를 벤치에 대고 바를 골반에. 갈비뼈 내리고 엉덩이로 밀어 올려요." },
-  { id:"cable_kickback", name:"케이블 킥백", en:"Cable Kickback", cat:"둔근", type:"케이블", prim:["glutes"], sec:["hamstrings"],
+  { id:"cable_kickback", name:"케이블 킥백", en:"Cable Kickback", cat:"둔근", type:"케이블", prim:["glutes"], sec:["hamstrings"], unilateral:true,
     cue:"발목에 스트랩을 걸고 뒤로 차요. 허리가 꺾이지 않게 골반 고정." },
-  { id:"bulgarian_split", name:"불가리안 스플릿 스쿼트", en:"Bulgarian Split Squat", cat:"둔근", type:"덤벨", prim:["glutes"], sec:["quads","hamstrings"],
+  { id:"bulgarian_split", name:"불가리안 스플릿 스쿼트", en:"Bulgarian Split Squat", cat:"둔근", type:"덤벨", prim:["glutes"], sec:["quads","hamstrings"], unilateral:true,
     cue:"뒤 발을 벤치에 올리고 앞 무릎이 발끝 방향으로. 상체 살짝 숙이면 둔근." },
   { id:"glute_bridge", name:"글루트 브리지", en:"Glute Bridge", cat:"둔근", type:"맨몸", prim:["glutes"], sec:["hamstrings"],
     cue:"누워 발뒤꿈치로 바닥을 밀어 골반을 들어요. 허리로 젖히지 않기." },
   { id:"cable_pull_through", name:"케이블 풀스루", en:"Cable Pull-Through", cat:"둔근", type:"케이블", prim:["glutes"], sec:["hamstrings"],
     cue:"로프를 다리 사이로 잡고 골반 힌지로 뒤로 보냈다가 엉덩이로 밀어요." },
-  { id:"step_up", name:"덤벨 스텝업", en:"Dumbbell Step-up", cat:"둔근", type:"덤벨", prim:["glutes"], sec:["quads"],
+  { id:"step_up", name:"덤벨 스텝업", en:"Dumbbell Step-up", cat:"둔근", type:"덤벨", prim:["glutes"], sec:["quads"], unilateral:true,
     cue:"높은 박스에 한 발로 올라가 뒤 발로 밀지 않고 앞 다리로 일어나요." },
-  { id:"sumo_deadlift", name:"스모 데드리프트", en:"Sumo Deadlift", cat:"둔근", type:"바벨", prim:["glutes"], sec:["hamstrings","quads","back"],
+  { id:"sumo_deadlift", name:"스모 데드리프트", en:"Sumo Deadlift", cat:"둔근", type:"바벨", prim:["glutes"], sec:["hamstrings","quads","back","adductors"], level:"expert", mechanic:"compound", restSec:120,
     cue:"발을 넓게 벌리고 바를 몸 가까이. 골반을 앞으로 밀어 일어나요." },
 
   /* ================= 앞벅지 ================= */
@@ -1575,7 +1618,7 @@ const EX_BASE = [
           grip:"발목 패드를 발등 위에 걸고 발끝은 살짝 당겨요.",
           target:"앞벅지 안쪽. 올릴 때 1초 멈추고 내릴 때 3초.",
           caution:"무릎을 완전히 튕기지 않기. 무릎이 아프면 각도를 줄여요." } },
-  { id:"db_wide_squat", name:"덤벨 와이드 스쿼트", en:"Dumbbell Wide Squat", cat:"앞벅지", type:"덤벨", prim:["quads"], sec:["glutes"],
+  { id:"db_wide_squat", name:"덤벨 와이드 스쿼트", en:"Dumbbell Wide Squat", cat:"앞벅지", type:"덤벨", prim:["quads"], sec:["glutes","adductors"],
     tip:{ seat:"발을 어깨너비 1.5배로 벌리고 발끝은 20~30° 바깥으로.",
           grip:"덤벨 하나를 가슴 앞에 세로로 들고.",
           target:"무릎이 발끝 방향으로 벌어지며 내려가요. 엉덩이를 뒤로.",
@@ -1585,7 +1628,7 @@ const EX_BASE = [
           grip:"덤벨을 가슴 앞에서 세로로 감싸 안아요.",
           target:"팔꿈치가 무릎 사이로 내려가는 깊이까지.",
           caution:"뒤꿈치가 들리면 발목 가동성 부족 — 깊이를 줄여요." } },
-  { id:"barbell_squat", name:"바벨 백 스쿼트", en:"Barbell Back Squat", cat:"앞벅지", type:"바벨", prim:["quads"], sec:["glutes","core"],
+  { id:"barbell_squat", name:"바벨 백 스쿼트", en:"Barbell Back Squat", cat:"앞벅지", type:"바벨", prim:["quads"], sec:["glutes","core"], level:"expert", mechanic:"compound", restSec:120,
     cue:"바를 승모에 얹고 발 어깨너비. 무릎이 발끝 방향으로 나가며 앉아요." },
   { id:"leg_press", name:"레그 프레스", en:"Leg Press", cat:"앞벅지", type:"머신", prim:["quads"], sec:["glutes"],
     cue:"발판에 발을 어깨너비로. 허리·엉덩이가 패드에서 뜨지 않게." },
@@ -1614,9 +1657,9 @@ const EX_BASE = [
     cue:"덤벨을 허벅지에 붙이고 골반을 뒤로. 허리는 편 채로." },
   { id:"good_morning", name:"굿모닝", en:"Good Morning", cat:"뒤벅지", type:"바벨", prim:["hamstrings"], sec:["back","glutes"],
     cue:"바를 승모에 얹고 상체를 45°까지 숙여요. 뒤벅지 긴장 유지, 허리 말지 않기." },
-  { id:"nordic_curl", name:"노르딕 컬", en:"Nordic Curl", cat:"뒤벅지", type:"맨몸", prim:["hamstrings"], sec:[],
+  { id:"nordic_curl", name:"노르딕 컬", en:"Nordic Curl", cat:"뒤벅지", type:"맨몸", prim:["hamstrings"], sec:[], level:"expert",
     cue:"발목을 고정하고 몸을 천천히 앞으로. 버티는 하강이 전부예요." },
-  { id:"single_leg_curl", name:"원 레그 컬", en:"Single-Leg Curl", cat:"뒤벅지", type:"머신", prim:["hamstrings"], sec:[],
+  { id:"single_leg_curl", name:"원 레그 컬", en:"Single-Leg Curl", cat:"뒤벅지", type:"머신", prim:["hamstrings"], sec:[], unilateral:true,
     cue:"한 다리씩. 골반이 들리지 않게 무게를 낮춰요." },
   { id:"glute_ham_raise", name:"글루트 햄 레이즈", en:"Glute-Ham Raise", cat:"뒤벅지", type:"머신", prim:["hamstrings"], sec:["glutes"],
     cue:"패드에 정강이를 고정하고 몸을 숙였다가 뒤벅지로 일어나요." },
@@ -1632,12 +1675,12 @@ const EX_BASE = [
           grip:"골반을 정면으로 두고 상체를 천천히 숙여요.",
           target:"앞쪽 엉덩이·장요근.",
           caution:"허리가 꺾이면 팔로 지지하고 범위를 줄여요." } },
-  { id:"rocking_frog", name:"락킹 프로그 스트레칭", en:"Rocking Frog", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["quads"], sec:[],
+  { id:"rocking_frog", name:"락킹 프로그 스트레칭", en:"Rocking Frog", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["adductors"], sec:["quads"],
     tip:{ seat:"무릎을 넓게 벌리고 앉아 발목을 잡아요.",
           grip:"골반을 살짝 말아 앞뒤로 천천히 흔들어요.",
           target:"허벅지 안쪽·고관절.",
           caution:"무릎이 아프면 범위를 줄이고 매트를 깔아요." } },
-  { id:"adductor_stretch", name:"어덕터(내전근) 스트레칭", en:"Adductor Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["quads"], sec:[],
+  { id:"adductor_stretch", name:"어덕터(내전근) 스트레칭", en:"Adductor Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["adductors"], sec:[],
     tip:{ seat:"한 다리를 옆으로 넓게 벌리고 앉아요.",
           grip:"상체를 벌린 다리 쪽으로 천천히.",
           target:"허벅지 안쪽.",
@@ -1719,7 +1762,157 @@ const EX_BASE = [
   { id:"rower", name:"로잉머신", en:"Rowing Machine", cat:"유산소", type:"유산소", cardioKind:"rower", prim:[], sec:[],
     cue:"다리 → 몸통 → 팔 순서로 당기고, 반대로 돌려줘요. 허리로만 당기지 않기." },
   { id:"jump_rope", name:"줄넘기", en:"Jump Rope", cat:"유산소", type:"유산소", cardioKind:"rope", prim:[], sec:[],
-    cue:"발목으로 가볍게, 무릎은 살짝 굽힌 채. 30초 뛰고 15초 쉬기를 반복해도 좋아요." }
+    cue:"발목으로 가볍게, 무릎은 살짝 굽힌 채. 30초 뛰고 15초 쉬기를 반복해도 좋아요." },
+
+  /* =========================================================
+     v5.4 — 60종 추가 (128 → 188)
+     ① 새 3부위 22종(내전근·외전근·종아리) ② 기존 부위 보강 26종 ③ 부위별 스트레칭 12종
+     6개 메타 필드(level·mechanic·unilateral·track·restSec)는 필요한 곳만 명시하고 나머지는 decorateEx 가 파생
+     ========================================================= */
+
+  /* ---------- 내전근 (6) ---------- */
+  { id:"machine_hip_adduction", name:"머신 힙 어덕션", en:"Machine Hip Adduction", cat:"내전근", type:"머신", prim:["adductors"], sec:[], level:"beginner", mechanic:"isolation", restSec:60,
+    cue:"패드를 무릎 안쪽에 대고 허벅지를 안으로 모아요. 모은 지점에서 1초 멈춤." },
+  { id:"cable_hip_adduction", name:"케이블 힙 어덕션", en:"Cable Hip Adduction", cat:"내전근", type:"케이블", prim:["adductors"], sec:[], unilateral:true, restSec:60,
+    cue:"발목 스트랩을 차고 다리를 몸 반대쪽으로 모아요. 골반은 정면 고정." },
+  { id:"band_hip_adduction", name:"밴드 힙 어덕션", en:"Band Hip Adduction", cat:"내전근", type:"밴드", prim:["adductors"], sec:[], level:"beginner", restSec:45,
+    cue:"밴드를 기둥에 걸고 발목에 건 뒤 다리를 안쪽으로 당겨요. 천천히 12~15회." },
+  { id:"side_lying_hip_adduction", name:"사이드 라이잉 힙 어덕션", en:"Side-Lying Hip Adduction", cat:"내전근", type:"맨몸", prim:["adductors"], sec:[], unilateral:true, level:"beginner", restSec:45,
+    cue:"옆으로 누워 위쪽 다리를 아래 다리 앞에 두고, 아래 다리를 천천히 들어 올려요." },
+  { id:"copenhagen_plank", name:"코펜하겐 플랭크", en:"Copenhagen Plank", cat:"내전근", type:"맨몸", timeSec:true, prim:["adductors"], sec:["core","shoulders"], unilateral:true, level:"expert", restSec:45,
+    cue:"옆으로 누워 위쪽 다리를 벤치에 얹고 골반을 들어 버텨요. 30초부터." },
+  { id:"side_lunge", name:"사이드 런지", en:"Side Lunge", cat:"내전근", type:"덤벨", prim:["adductors"], sec:["quads","glutes"], level:"intermediate", mechanic:"compound", restSec:90,
+    cue:"한 발을 옆으로 크게 디디며 앉아요. 디딘 쪽 무릎은 발끝 방향, 반대 다리는 펴요." },
+
+  /* ---------- 외전근 (7) ---------- */
+  { id:"clam_shell", name:"클램쉘 (밴드)", en:"Clamshell", cat:"외전근", type:"밴드", prim:["abductors"], sec:["glutes"], unilateral:true, level:"beginner", restSec:45,
+    cue:"옆으로 누워 무릎을 굽히고 발은 붙인 채 위쪽 무릎만 들어요. 골반은 돌리지 않기." },
+  { id:"side_lying_hip_raise", name:"사이드 라이잉 힙 레이즈", en:"Side-Lying Hip Raise", cat:"외전근", type:"맨몸", prim:["abductors"], sec:["glutes"], unilateral:true, level:"beginner", restSec:45,
+    cue:"옆으로 누워 다리를 일직선으로 들어 올려요. 발끝은 몸 정면, 허리 아래가 뜨지 않게." },
+  { id:"band_monster_walk", name:"밴드 몬스터 워크", en:"Band Monster Walk", cat:"외전근", type:"밴드", prim:["abductors"], sec:["glutes"], restSec:60,
+    cue:"밴드를 무릎 위에 걸고 살짝 앉아 옆으로 걸어가요. 발이 벌어진 채 유지." },
+  { id:"cable_hip_abduction", name:"케이블 힙 어브덕션", en:"Cable Hip Abduction", cat:"외전근", type:"케이블", prim:["abductors"], sec:["glutes"], unilateral:true, restSec:60,
+    cue:"발목 스트랩을 차고 다리를 옆으로 들어요. 상체는 고정, 골반이 기울지 않게." },
+  { id:"standing_hip_abduction", name:"스탠딩 힙 어브덕션", en:"Standing Hip Abduction Machine", cat:"외전근", type:"머신", prim:["abductors"], sec:[], unilateral:true, restSec:60,
+    cue:"손잡이를 잡고 서서 패드에 바깥쪽 다리를 대고 밀어내요. 몸통 기울지 않게." },
+  { id:"fire_hydrant", name:"파이어 하이드런트", en:"Fire Hydrant", cat:"외전근", type:"맨몸", prim:["abductors"], sec:["glutes","core"], unilateral:true, level:"beginner", restSec:45,
+    cue:"네발 자세에서 무릎을 90° 유지한 채 옆으로 들어 올려요. 허리는 흔들리지 않게." },
+  { id:"hip_hitch", name:"힙 힐치", en:"Hip Hitch", cat:"외전근", type:"맨몸", prim:["abductors"], sec:["glutes"], unilateral:true, level:"beginner", restSec:45,
+    cue:"한 발로 계단에 서서 반대쪽 골반을 아래로 떨어뜨렸다가 다시 올려요. 천천히 10회." },
+
+  /* ---------- 종아리 (9) ---------- */
+  { id:"standing_calf_raise", name:"스탠딩 카프 레이즈", en:"Standing Calf Raise", cat:"종아리", type:"머신", prim:["calves"], sec:[], level:"beginner", restSec:60,
+    cue:"발 앞부분을 발판에 걸치고 뒤꿈치를 최대한 들어요. 내릴 때 3초 천천히." },
+  { id:"seated_calf_raise", name:"시티드 카프 레이즈", en:"Seated Calf Raise", cat:"종아리", type:"머신", prim:["calves"], sec:[], level:"beginner", restSec:60,
+    cue:"패드를 허벅지에 얹고 앉아 뒤꿈치를 들어요. 무릎을 굽힌 상태라 가자미근에 자극." },
+  { id:"leg_press_calf", name:"레그프레스 카프 프레스", en:"Leg Press Calf Press", cat:"종아리", type:"머신", prim:["calves"], sec:["quads"], restSec:60,
+    cue:"레그프레스 발판에 발 앞부분만 걸치고 발목으로 밀어내요. 무릎은 살짝 굽힌 채 고정." },
+  { id:"smith_calf_raise", name:"스미스 카프 레이즈", en:"Smith Machine Calf Raise", cat:"종아리", type:"스미스머신", prim:["calves"], sec:[], restSec:60,
+    cue:"바를 승모에 얹고 발판 끝에 발 앞부분을 걸쳐 뒤꿈치를 들어요. 상체는 세로로." },
+  { id:"db_calf_raise", name:"덤벨 카프 레이즈 (한쪽)", en:"Dumbbell Single-Leg Calf Raise", cat:"종아리", type:"덤벨", prim:["calves"], sec:[], unilateral:true, restSec:60,
+    cue:"한 손에 덤벨을 들고 한 발로 서서 뒤꿈치를 들어요. 한쪽당 12~15회." },
+  { id:"donkey_calf", name:"도나키 카프 레이즈", en:"Donkey Calf Raise", cat:"종아리", type:"머신", prim:["calves"], sec:[], restSec:60,
+    cue:"허리를 숙이고 패드에 골반을 대고 뒤꿈치를 들어요. 종아리가 길게 늘어진 상태에서 시작." },
+  { id:"reverse_calf", name:"리버스 카프 레이즈 (정강이)", en:"Reverse Calf Raise", cat:"종아리", type:"머신", prim:["calves"], sec:[], level:"beginner", restSec:45,
+    cue:"발뒤꿈치를 발판에 걸고 발끝을 위로 들어 올려요. 정강이 앞쪽 자극." },
+  { id:"single_leg_calf_press", name:"원 레그 카프 프레스", en:"Single-Leg Calf Press", cat:"종아리", type:"머신", prim:["calves"], sec:[], unilateral:true, restSec:60,
+    cue:"한 발만 발판 앞부분에 걸치고 발목으로 밀어요. 골반이 들리지 않게." },
+  { id:"tibialis_raise", name:"티비아리스 레이즈", en:"Tibialis Raise", cat:"종아리", type:"맨몸", prim:["calves"], sec:[], level:"beginner", restSec:45,
+    cue:"벽에 기대 서서 발끝을 들어 올려요. 정강이 앞쪽으로 15~20회." },
+
+  /* ---------- 기존 부위 보강 — 등 (6) ---------- */
+  { id:"conventional_deadlift", name:"컨벤셔널 데드리프트", en:"Conventional Deadlift", cat:"등", type:"바벨", prim:["back"], sec:["glutes","hamstrings","quads"], level:"expert", mechanic:"compound", restSec:150,
+    cue:"바를 정강이에 붙이고 가슴을 들어 골반과 어깨가 같이 올라가요. 허리 말지 않기." },
+  { id:"db_pullover", name:"덤벨 풀오버", en:"Dumbbell Pullover", cat:"등", type:"덤벨", prim:["back"], sec:["chest","triceps"], mechanic:"compound", restSec:90,
+    cue:"벤치에 누워 덤벨을 머리 뒤로 넘기며 광배를 길게 늘여요. 팔꿈치 각도 유지." },
+  { id:"cable_pullover", name:"케이블 풀오버", en:"Cable Pullover", cat:"등", type:"케이블", prim:["back"], sec:["chest"], mechanic:"compound", restSec:90,
+    cue:"직선 바를 잡고 팔을 거의 편 채 머리 위에서 허벅지 쪽으로 눌러 내려요. 장력 유지." },
+  { id:"reverse_grip_pulldown", name:"리버스 그립 랫풀다운", en:"Reverse-Grip Lat Pulldown", cat:"등", type:"케이블", prim:["back"], sec:["biceps"], mechanic:"compound", restSec:90,
+    cue:"손바닥이 나를 보게 어깨너비로 잡고 가슴 위로 당겨요. 광배 아래쪽이 접히는 느낌." },
+  { id:"db_hyperextension", name:"덤벨 하이퍼익스텐션", en:"Dumbbell Hyperextension", cat:"등", type:"덤벨", prim:["back"], sec:["glutes","hamstrings"], mechanic:"compound", restSec:90,
+    cue:"가슴에 덤벨을 안고 상체를 일직선까지만 들어요. 허리로 젖히지 않기." },
+  { id:"seated_cable_row_rope", name:"시티드 케이블 로우 (로프)", en:"Seated Cable Row with Rope", cat:"등", type:"케이블", prim:["back"], sec:["biceps"], mechanic:"compound", restSec:90,
+    cue:"로프를 잡고 팔꿈치를 몸통에 붙여 당겨요. 마지막에 견갑을 한 번 더 모아요." },
+
+  /* ---------- 기존 부위 보강 — 어깨 (5) ---------- */
+  { id:"db_reverse_fly", name:"덤벨 리버스 플라이", en:"Dumbbell Reverse Fly", cat:"어깨", type:"덤벨", prim:["shoulders"], sec:["back"], mechanic:"isolation", restSec:60,
+    cue:"상체를 숙이고 팔을 살짝 굽힌 채 옆으로 벌려요. 어깨 뒤쪽으로만." },
+  { id:"cable_rear_delt_fly", name:"케이블 리어 델트 플라이", en:"Cable Rear Delt Fly", cat:"어깨", type:"케이블", prim:["shoulders"], sec:["back"], restSec:60,
+    cue:"도르래를 어깨 높이에 두고 팔을 교차해 잡아 옆으로 벌려요. 몸통은 고정." },
+  { id:"hs_shoulder_press", name:"해머스트렝스 숄더 프레스", en:"Hammer Strength Shoulder Press", cat:"어깨", type:"머신", prim:["shoulders"], sec:["triceps"], mechanic:"compound", restSec:90,
+    cue:"손잡이가 어깨 높이에 오게 앉아 수직으로 밀어요. 허리는 등받이에 붙여요." },
+  { id:"smith_ohp", name:"스미스 오버헤드 프레스", en:"Smith Machine Overhead Press", cat:"어깨", type:"스미스머신", prim:["shoulders"], sec:["triceps","core"], mechanic:"compound", restSec:90,
+    cue:"바를 턱 앞에 두고 수직으로 밀어요. 허리를 젖히지 말고 갈비뼈를 내려요." },
+  { id:"cable_face_pull_rope", name:"로프 페이스 풀 (상단)", en:"High Rope Face Pull", cat:"어깨", type:"케이블", prim:["shoulders"], sec:["back"], restSec:60,
+    cue:"도르래를 이마 위에 두고 로프를 얼굴로 당겨요. 팔꿈치가 어깨보다 높게." },
+
+  /* ---------- 기존 부위 보강 — 가슴 (3) ---------- */
+  { id:"hs_incline_press", name:"해머 인클라인 프레스", en:"Hammer Strength Incline Press", cat:"가슴", type:"머신", prim:["chest"], sec:["shoulders","triceps"], mechanic:"compound", restSec:90,
+    cue:"시트를 낮게 잡아 손잡이가 쇄골 아래에 오게 하고 위·안쪽으로 밀어요." },
+  { id:"high_cable_fly", name:"하이 케이블 플라이", en:"High-to-Low Cable Fly", cat:"가슴", type:"케이블", prim:["chest"], sec:["shoulders"], mechanic:"isolation", restSec:60,
+    cue:"도르래를 어깨 위에 두고 팔을 아래·안쪽으로 모아요. 가슴 아래쪽이 조여요." },
+  { id:"assisted_dip", name:"어시스트 딥스", en:"Assisted Dip", cat:"가슴", type:"머신", prim:["chest"], sec:["triceps","shoulders"], track:"assist", mechanic:"compound", restSec:90,
+    cue:"보조 무게를 걸고 상체를 살짝 숙여 내려가요. 어깨가 아프면 보조를 늘려요." },
+
+  /* ---------- 기존 부위 보강 — 코어 (4) ---------- */
+  { id:"ab_rollout", name:"애브 롤아웃", en:"Ab Rollout", cat:"코어", type:"맨몸", prim:["core"], sec:["shoulders","back"], level:"expert", restSec:60,
+    cue:"무릎을 꿇고 롤러를 앞으로 굴려요. 허리가 뜨기 전까지만 나가고 배로 돌아와요." },
+  { id:"cable_woodchop", name:"케이블 우드찹", en:"Cable Woodchop", cat:"코어", type:"케이블", prim:["core"], sec:["shoulders"], unilateral:true, restSec:45,
+    cue:"높은 도르래에서 대각선 아래로 당기며 몸통을 돌려요. 팔이 아니라 갈비뼈로." },
+  { id:"side_plank_hip_raise", name:"사이드 플랭크 힙 레이즈", en:"Side Plank Hip Raise", cat:"코어", type:"맨몸", timeSec:true, prim:["core"], sec:["abductors"], unilateral:true, restSec:45,
+    cue:"사이드 플랭크 자세에서 골반을 살짝 내렸다 올려요. 옆구리와 중둔근이 같이 일해요." },
+  { id:"machine_reverse_crunch", name:"머신 리버스 크런치", en:"Machine Reverse Crunch", cat:"코어", type:"머신", prim:["core"], sec:[], restSec:45,
+    cue:"패드에 상체를 고정하고 무릎을 가슴 쪽으로 말아 올려요. 반동 없이." },
+
+  /* ---------- 기존 부위 보강 — 하체 (3) ---------- */
+  { id:"front_foot_split_squat", name:"프론트 풋 스플릿 스쿼트", en:"Front-Foot-Elevated Split Squat", cat:"앞벅지", type:"덤벨", prim:["quads"], sec:["glutes","hamstrings"], unilateral:true, mechanic:"compound", restSec:90,
+    cue:"앞발을 살짝 높인 채 뒤발을 길게 빼고 앉아요. 앞 무릎이 발끝 방향으로." },
+  { id:"reverse_lunge", name:"리버스 런지", en:"Reverse Lunge", cat:"앞벅지", type:"덤벨", prim:["quads"], sec:["glutes"], mechanic:"compound", restSec:90,
+    cue:"한 발을 뒤로 디디며 앉아요. 앞 무릎이 발끝을 넘지 않게, 상체는 세워요." },
+  { id:"smith_lunge", name:"스미스 런지", en:"Smith Machine Lunge", cat:"앞벅지", type:"스미스머신", prim:["quads"], sec:["glutes"], mechanic:"compound", restSec:90,
+    cue:"바를 승모에 얹고 한 발을 뒤로 디뎌 앉아요. 앞발 뒤꿈치로 밀어 일어나요." },
+
+  /* ---------- 기존 부위 보강 — 뒤벅지 (2) ---------- */
+  { id:"db_seated_leg_curl", name:"덤벨 시티드 레그 컬", en:"Dumbbell Seated Leg Curl", cat:"뒤벅지", type:"덤벨", prim:["hamstrings"], sec:[], unilateral:true, restSec:60,
+    cue:"의자에 앉아 발목에 덤벨을 걸고 뒤꿈치를 아래로 당겨요. 골반은 고정." },
+  { id:"cable_pull_through_rdl", name:"케이블 풀스루 (RDL형)", en:"Cable Pull-Through RDL", cat:"뒤벅지", type:"케이블", prim:["hamstrings"], sec:["glutes"], mechanic:"compound", restSec:90,
+    cue:"로프를 다리 사이로 잡고 골반을 뒤로 보내요. 뒤벅지가 늘어나는 지점에서 엉덩이로 일어나요." },
+
+  /* ---------- 기존 부위 보강 — 팔 (2) ---------- */
+  { id:"baseball_curl", name:"베이스볼 컬 (뉴트럴)", en:"Baseball Curl", cat:"이두", type:"덤벨", prim:["biceps"], sec:[], restSec:60,
+    cue:"손바닥이 마주 보는 뉴트럴 그립으로 팔꿈치를 고정하고 올려요. 전완까지 자극." },
+  { id:"overhead_rope_ext", name:"케이블 오버헤드 로프 익스텐션", en:"Overhead Rope Extension", cat:"삼두", type:"케이블", prim:["triceps"], sec:[], restSec:60,
+    cue:"로프를 뒤통수에 두고 팔꿈치를 귀 옆에 고정한 채 위로 펴요. 장두가 늘어나요." },
+
+  /* ---------- 기존 부위 보강 — 유산소 (1) ---------- */
+  { id:"treadmill_incline_walk", name:"러닝머신 경사 워크", en:"Incline Walk", cat:"유산소", type:"유산소", cardioKind:"treadmill", prim:[], sec:[],
+    cue:"경사 10~15%, 속도 4.5~5.5km/h로 30분. 손잡이는 잡지 않고 팔을 흔들어요." },
+
+  /* ---------- 스트레칭 12종 (새 부위별 시작·마무리) ---------- */
+  { id:"butterfly_stretch", name:"나비 자세 (내전근)", en:"Butterfly Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["adductors"], sec:[],
+    cue:"발바닥을 맞대고 앉아 무릎을 바닥 쪽으로 천천히 내려요. 허리는 세운 채." },
+  { id:"side_lunge_stretch", name:"사이드 런지 스트레칭", en:"Side Lunge Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["adductors"], sec:["quads"],
+    cue:"옆으로 크게 디뎌 앉아 펴진 다리 안쪽을 늘여요. 골반은 뒤로 빼요." },
+  { id:"step_calf_stretch", name:"스텝 카프 스트레칭", en:"Step Calf Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["calves"], sec:[],
+    cue:"계단 끝에 발 앞부분을 걸치고 뒤꿈치를 아래로 떨어뜨려요. 종아리가 길게 늘어나요." },
+  { id:"wall_calf_stretch", name:"월 카프 스트레칭", en:"Wall Calf Stretch", cat:"스트레칭", type:"맨몸", stretch:"end", prim:["calves"], sec:[],
+    cue:"벽을 짚고 한 발을 뒤로 디뎌 뒤꿈치를 바닥에 붙여요. 30초씩 양쪽." },
+  { id:"foam_roll_calf", name:"폼롤러 종아리", en:"Foam Roll Calves", cat:"스트레칭", type:"폼롤러", stretch:"end", prim:["calves"], sec:[],
+    cue:"폼롤러 위에 종아리를 대고 천천히 굴려요. 아픈 곳은 20초만 머물러요." },
+  { id:"foam_roll_adductor", name:"폼롤러 내전근", en:"Foam Roll Adductors", cat:"스트레칭", type:"폼롤러", stretch:"end", prim:["adductors"], sec:[],
+    cue:"엎드려 롤러를 허벅지 안쪽에 두고 체중을 살짝 실어 굴려요." },
+  { id:"glute_med_stretch", name:"중둔근(외전근) 스트레칭", en:"Glute Med Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["abductors"], sec:["glutes"],
+    cue:"한 다리를 몸 앞으로 넘겨 앉아 엉덩이 바깥쪽을 늘여요. 골반은 정면." },
+  { id:"cross_body_hip_stretch", name:"크로스 바디 힙 스트레칭", en:"Cross-Body Hip Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["abductors"], sec:["glutes"],
+    cue:"누워서 한쪽 무릎을 반대쪽 어깨로 당겨요. 반대 어깨는 바닥에 붙여요." },
+  { id:"foam_roll_glute_med", name:"폼롤러 중둔근", en:"Foam Roll Glute Med", cat:"스트레칭", type:"폼롤러", stretch:"end", prim:["abductors"], sec:["glutes"],
+    cue:"옆으로 누워 롤러를 엉덩이 바깥쪽에 두고 체중을 실어 굴려요." },
+  { id:"couch_stretch", name:"쿠치 스트레칭 (고관절 신전)", en:"Couch Stretch", cat:"스트레칭", type:"맨몸", stretch:"start", prim:["quads"], sec:["glutes"],
+    cue:"벽 앞에서 한쪽 정강이를 벽에 세우고 앉아 골반을 앞으로 밀어요. 허리 젖히지 않기." },
+  { id:"standing_hip_hinge_stretch", name:"스탠딩 힙 힌지 스트레칭", en:"Standing Hip Hinge Stretch", cat:"스트레칭", type:"맨몸", stretch:"end", prim:["hamstrings"], sec:["glutes"],
+    cue:"한 발을 뒤로 디디고 골반을 뒤로 보내며 상체를 숙여요. 뒤벅지가 늘어나요." },
+  { id:"tibialis_stretch", name:"정강이 앞 스트레칭", en:"Tibialis Anterior Stretch", cat:"스트레칭", type:"맨몸", stretch:"end", prim:["calves"], sec:[],
+    cue:"발등을 바닥에 대고 앉아 상체를 살짝 뒤로 보내요. 정강이 앞이 늘어나요." }
 ];
 
 /* ---------- 장비별 기본 팁 (cue + 장비 기본값) ---------- */
@@ -1734,12 +1927,37 @@ const UNIT_BY_TYPE  = { "머신":"machine", "스미스머신":"machine", "케이
 const TOOL_ORDER = ["전체", "맨몸", "덤벨", "바벨", "머신", "케이블", "스미스머신", "케틀벨", "폼롤러", "PVC", "유산소"];
 const KIND_ORDER = ["전체", "근력", "유산소", "스트레칭"];
 const SCOPE_ORDER = ["전체", "즐겨찾기", "커스텀"];
-const PART_ORDER = ["전체", "가슴", "등", "어깨", "이두", "삼두", "코어", "둔근", "앞벅지", "뒤벅지"];
+const PART_ORDER = ["전체", "가슴", "등", "어깨", "이두", "삼두", "코어", "둔근", "앞벅지", "뒤벅지", "내전근", "외전근", "종아리"];
 
 /* 사용자가 직접 추가한 종목까지 합친 런타임 종목 배열 (const 참조는 유지하고 내용만 교체) */
 const EX = [];
 const EX_BY_ID = {};
 const EX_STRENGTH = [];
+/* v5.4 — 6개 메타 필드(level·mechanic·images·unilateral·track·restSec)를 파생값으로 채운다.
+   원본 필드만 저장되므로 기존 128종·과거 기록·백업은 마이그레이션 없이 그대로 호환된다.
+   ① level ② mechanic ③ images(자리만) ④ unilateral ⑤ track ⑥ restSec */
+function deriveMechanic(e) {
+  if (e.mechanic) return e.mechanic;
+  const prim = e.prim || [], sec = e.sec || [];
+  if (prim.length + sec.length >= 3 || sec.length >= 2) return "compound";
+  if (/스쿼트|데드리프트|프레스|런지|로우|풀\s?다운|풀업|친업|딥스|스러스트|스텝업|스윙|풀스루/.test(e.name || "")) return "compound";
+  return "isolation";
+}
+function deriveTrack(e) {
+  if (e.track) return e.track;
+  if (e.style === "유산소" || e.cat === "유산소") return "distance";
+  if (e.timeSec || e.stretch) return "time";
+  if (e.unit === "body") return "body";
+  return "weight";
+}
+function deriveRestSec(e) {
+  if (isFinite(+e.restSec) && +e.restSec > 0) return +e.restSec;
+  if (isFinite(+e.rest) && +e.rest > 0) return +e.rest;
+  if (e.style === "유산소") return 0;
+  if (e.stretch) return 0;
+  if (e.cat === "코어") return 45;
+  return e.mechanic === "compound" ? 90 : 60;
+}
 function decorateEx(e) {
   e.style = e.cat === "유산소" ? "유산소" : (STYLE_BY_TYPE[e.type] || "머신");
   e.unit = UNIT_BY_TYPE[e.type] || "machine";
@@ -1749,6 +1967,18 @@ function decorateEx(e) {
   if (e.cat === "유산소" && !e.cardioKind) e.cardioKind = "treadmill";
   if (!Array.isArray(e.prim)) e.prim = [];
   if (!Array.isArray(e.sec)) e.sec = [];
+  /* ① 난이도 */
+  if (!e.level) e.level = "intermediate";
+  /* ② 복합 / 고립 */
+  e.mechanic = deriveMechanic(e);
+  /* ③ 자세 이미지 — v5.4는 자리만 두고 비워 둔다(라이선스 불명 JPG 미탑재) */
+  if (!Array.isArray(e.images)) e.images = [];
+  /* ④ 편측(한쪽씩) — 볼륨만 ×2, 세트 수·부하율은 ×1 */
+  e.unilateral = e.unilateral === true;
+  /* ⑤ 기록 방식 */
+  e.track = deriveTrack(e);
+  /* ⑥ 기본 휴식 초 */
+  e.restSec = deriveRestSec(e);
   return e;
 }
 function rebuildExIndex(custom) {
@@ -2730,6 +2960,391 @@ const EX_STEPS = {
     ["발 앞꿈치로 가볍게", "발 앞꿈치로 2~3cm만 띄워 뛰고 무릎을 살짝 굽혀 충격을 흡수해요."],
     ["짧고 일정한 호흡", "빠른 리듬에 맞춰 짧게 호흡하고, 30초 뛰고 15초 쉬는 패턴으로 시작해요."],
     ["정강이·무릎 통증 주의", "높이 뛰지 말고 매트 위에서 해요. 정강이가 아프면 시간을 줄여요."]
+  ],
+
+  /* ================= v5.4 새 60종 ================= */
+  /* ---------- 내전근 ---------- */
+  machine_hip_adduction: [
+    ["시트 폭과 패드 위치", "앉았을 때 무릎 안쪽에 패드가 닿고, 벌린 다리 각도가 통증 없는 범위에 오게 시트 폭을 맞춰요."],
+    ["허벅지를 안으로 모으기", "등을 붙이고 상체를 세운 채 허벅지를 안쪽으로 모아요. 다 모은 지점에서 1초 멈추고 3초에 걸쳐 벌려요."],
+    ["모을 때 내쉬기", "안으로 모으면서 길게 내쉬고, 벌리면서 들이마시며 반동 없이 돌아가요."],
+    ["무릎 통증 주의", "무게를 욕심내면 무릎 안쪽이 당겨요. 통증이 있으면 각도와 무게를 줄이고 허벅지 안쪽 자극만 확인해요."]
+  ],
+  cable_hip_adduction: [
+    ["도르래·스트랩 세팅", "도르래를 발목 높이에 두고 몸 바깥쪽에 서서 발목 스트랩을 차요. 손잡이를 잡아 몸통을 고정해요."],
+    ["다리를 안으로 당기기", "골반을 정면에 고정한 채 다리를 몸 반대쪽으로 천천히 당겨요. 모은 지점에서 1초 멈춤."],
+    ["당길 때 내쉬기", "다리를 모을 때 내쉬고, 돌아갈 때 3초에 걸쳐 들이마시며 장력을 유지해요."],
+    ["몸통 돌림 주의", "몸통이 같이 돌면 내전근이 아니라 허리로 당기게 돼요. 무게를 낮추고 갈비뼈를 내려요."]
+  ],
+  band_hip_adduction: [
+    ["밴드 고정과 스탠스", "밴드를 낮은 기둥에 걸고 발목에 건 뒤 옆으로 서서 밴드가 팽팽한 거리에 서요."],
+    ["안쪽으로 모으기", "균형을 잡고 서서 밴드에 걸린 다리를 몸 안쪽으로 천천히 모아요. 12~15회."],
+    ["모을 때 내쉬기", "모을 때 내쉬고 돌아갈 때 들이마시며, 반대로 튕겨 돌아가지 않게 버텨요."],
+    ["허리 옆으로 기울지 않기", "몸이 옆으로 기울면 자극이 사라져요. 벽을 한 손으로 짚고 골반 수평을 유지해요."]
+  ],
+  side_lying_hip_adduction: [
+    ["옆으로 눕기", "옆으로 누워 아래쪽 팔을 팔꿈치로 바닥을 짚고, 위쪽 다리를 아래 다리 앞으로 넘겨 발을 바닥에 둬요."],
+    ["아래 다리 들어 올리기", "아래쪽 다리를 일직선으로 천천히 들어 올렸다 내려요. 골반이 뒤로 돌아가지 않게."],
+    ["들 때 내쉬기", "다리를 올릴 때 내쉬고 내릴 때 들이마시며 천천히 12회 반복해요."],
+    ["허리 젖힘 주의", "허리가 뒤로 젖혀지면 자극이 사라져요. 배에 힘을 주고 옆구리를 길게 유지해요."]
+  ],
+  copenhagen_plank: [
+    ["벤치 높이와 팔꿈치 위치", "벤치 옆에 누워 팔꿈치가 어깨 바로 아래에 오게 하고, 위쪽 다리(정강이 안쪽)를 벤치에 얹어요."],
+    ["골반 들어 버티기", "아래쪽 다리를 살짝 띄우고 골반을 들어 몸을 일직선으로 만들어요. 20~30초부터."],
+    ["짧게 호흡 유지", "숨을 참지 말고 짧게 계속 호흡하며 옆구리와 허벅지 안쪽 긴장을 유지해요."],
+    ["내전근 통증 주의", "허벅지 안쪽이 찢어질 듯 아프면 즉시 내려와요. 어려우면 벤치 대신 낮은 박스로 시작해요."]
+  ],
+  side_lunge: [
+    ["발 간격 넓히기", "덤벨을 몸 앞에 들고 발을 어깨너비 2배로 벌려 서요. 발끝은 살짝 바깥으로."],
+    ["옆으로 앉기", "한쪽으로 골반을 뒤로 보내며 앉고, 디딘 무릎은 발끝 방향으로 굽혀요. 반대 다리는 펴서 안쪽을 늘여요."],
+    ["앉을 때 내쉬기", "무게를 받으며 내쉬고, 일어날 때 들이마시며 가운데로 돌아와요."],
+    ["무릎 안쪽 꺾임 주의", "디딘 무릎이 안으로 모이면 무릎에 부담이 와요. 발바닥 전체로 바닥을 밀어요."]
+  ],
+
+  /* ---------- 외전근 ---------- */
+  clam_shell: [
+    ["옆으로 눕고 밴드 걸기", "밴드를 무릎 위에 걸고 옆으로 누워 무릎을 45° 굽히고 발을 붙여요. 골반은 바닥과 수직."],
+    ["위쪽 무릎만 열기", "발이 떨어지지 않게 붙인 채 위쪽 무릎만 천천히 들어요. 2초 버티고 내려요."],
+    ["열 때 내쉬기", "무릎을 열 때 내쉬고 닫을 때 들이마시며, 15회씩 양쪽을 해요."],
+    ["골반 돌림 주의", "골반이 뒤로 돌아가면 중둔근 대신 허리가 써요. 손으로 골반을 눌러 고정해요."]
+  ],
+  side_lying_hip_raise: [
+    ["옆으로 누워 정렬", "옆으로 누워 아래 팔로 머리를 받치고 다리를 일직선으로 포개요. 발끝은 몸 정면을 향해요."],
+    ["다리 들어 올리기", "위쪽 다리를 30~40° 들어 올렸다가 2초에 걸쳐 내려요. 몸통은 흔들리지 않게."],
+    ["들 때 내쉬기", "올릴 때 내쉬고 내릴 때 들이마시며 15회 반복해요."],
+    ["허리 통증 주의", "허리 옆이 아프면 범위를 줄이고 배에 힘을 줘요. 어깨가 아프면 팔꿈치로 지지해요."]
+  ],
+  band_monster_walk: [
+    ["밴드 위치와 스탠스", "밴드를 무릎 위(또는 발목)에 걸고 발을 어깨너비로 벌려 서요. 무릎을 살짝 굽혀요."],
+    ["옆으로 걸어가기", "상체를 살짝 숙이고 발이 벌어진 상태를 유지하며 옆으로 8~10보 걸어가요. 돌아올 때도 같은 자세."],
+    ["일정하게 호흡", "한 걸음에 한 번씩 호흡하고, 밴드 장력이 풀리지 않게 천천히 움직여요."],
+    ["무릎 모임 주의", "무릎이 안쪽으로 모이면 자극이 빠져요. 발끝과 무릎 방향을 계속 맞춰요."]
+  ],
+  cable_hip_abduction: [
+    ["도르래·스트랩 세팅", "도르래를 발목 높이에 두고 몸 안쪽을 향해 서서 바깥쪽 발목에 스트랩을 차요. 손잡이를 잡아 고정."],
+    ["다리를 옆으로 들어 올리기", "골반을 정면에 둔 채 다리를 옆으로 천천히 들어요. 어깨선 아래까지만."],
+    ["들 때 내쉬기", "다리를 벌릴 때 내쉬고 돌아올 때 들이마시며 반동 없이 3초에 걸쳐 내려요."],
+    ["상체 기울임 주의", "몸을 반대로 기울여 무게를 버티면 자극이 사라져요. 갈비뼈를 내리고 골반 수평을 지켜요."]
+  ],
+  standing_hip_abduction: [
+    ["패드 위치와 자세", "손잡이를 잡고 서서 패드를 바깥쪽 허벅지에 대고, 지지 다리에 체중을 실어요."],
+    ["옆으로 밀어내기", "패드를 밀어 다리를 옆으로 보냈다가 2초 버티고 천천히 돌아와요. 상체는 세로로."],
+    ["밀 때 내쉬기", "밀어낼 때 내쉬고 돌아올 때 들이마시며 15회씩 양쪽을 해요."],
+    ["허리 꺾임 주의", "허리를 옆으로 꺾어 범위를 늘리지 말고, 엉덩이 옆이 조이는 범위에서 멈춰요."]
+  ],
+  fire_hydrant: [
+    ["네발 자세 만들기", "손목이 어깨 아래, 무릎이 골반 아래에 오게 네발 자세를 만들고 허리를 중립으로 세워요."],
+    ["무릎 옆으로 들어 올리기", "무릎 각도 90°를 유지한 채 다리를 옆으로 들어 올려 허벅지가 바닥과 평행이 되게 해요."],
+    ["들 때 내쉬기", "올릴 때 내쉬고 내릴 때 들이마시며 12회씩 양쪽을 반복해요."],
+    ["허리 흔들림 주의", "허리가 옆으로 꺾이면 중둔근 대신 허리로 들어요. 배에 힘을 주고 골반을 고정해요."]
+  ],
+  hip_hitch: [
+    ["한 발로 계단 서기", "한 발을 낮은 계단에 올리고 반대 발은 공중에 띄워요. 손은 벽을 잡아 균형을 잡아요."],
+    ["골반 떨어뜨렸다 올리기", "지지 다리 쪽 골반을 천천히 아래로 떨어뜨렸다가 중둔근으로 끌어올려 수평을 만들어요."],
+    ["올릴 때 내쉬기", "골반을 올릴 때 내쉬고 내릴 때 들이마시며 10~12회 양쪽을 해요."],
+    ["무릎 안쪽 모임 주의", "지지 무릎이 안으로 들어오면 자극이 빠져요. 무릎은 발끝 방향으로 두고 벽을 살짝 밀어요."]
+  ],
+
+  /* ---------- 종아리 ---------- */
+  standing_calf_raise: [
+    ["발판과 어깨 패드", "발 앞부분을 발판에 걸치고 어깨 패드 높이를 맞춰요. 뒤꿈치가 자유롭게 내려가야 해요."],
+    ["뒤꿈치 끝까지 들기", "뒤꿈치를 최대한 높이 들고 1초 멈춘 뒤 3초에 걸쳐 뒤꿈치가 발판 아래로 내려가게 늘여요."],
+    ["들 때 내쉬기", "뒤꿈치를 들 때 내쉬고 내릴 때 들이마시며, 상하 반동을 쓰지 않아요."],
+    ["아킬레스 통증 주의", "무게가 크면 아킬레스에 부담이 와요. 통증이 있으면 무게를 줄이고 천천히 내려요."]
+  ],
+  seated_calf_raise: [
+    ["패드와 발 위치", "패드를 허벅지 아래에 단단히 얹고 앉아 발 앞부분을 발판에 걸쳐요. 무릎 각도는 90°."],
+    ["뒤꿈치로 밀기", "무릎을 굽힌 채 뒤꿈치를 들어 올려 종아리(가자미근)를 조이고 1초 멈춰요."],
+    ["들 때 내쉬기", "올릴 때 내쉬고 내릴 때 3초에 걸쳐 들이마시며 범위를 끝까지 써요."],
+    ["무릎 통증 주의", "무릎이 아프면 패드 위치를 허벅지 쪽으로 옮기고 무게를 낮춰요."]
+  ],
+  leg_press_calf: [
+    ["발 위치", "레그프레스 발판에 발 앞부분만 걸치고 뒤꿈치를 발판 밖으로 내밀어요. 무릎은 살짝 굽힌 채 고정."],
+    ["발목으로 밀어내기", "무릎은 움직이지 않고 발목만 펴서 발판을 밀어내고, 돌아올 때 종아리를 길게 늘여요."],
+    ["밀 때 내쉬기", "발목을 펼 때 내쉬고 돌아올 때 들이마시며 15회 반복해요."],
+    ["무릎 잠금 주의", "무릎을 완전히 펴서 잠그면 위험해요. 무릎은 살짝 굽힌 상태를 유지하고 안전핀을 확인해요."]
+  ],
+  smith_calf_raise: [
+    ["바와 발판 세팅", "바를 승모에 얹고 발판(또는 원판) 위에 발 앞부분을 걸쳐요. 렉을 풀어요."],
+    ["수직으로 뒤꿈치 들기", "상체를 세운 채 뒤꿈치를 최대한 들고 1초 멈춘 뒤 천천히 늘여 내려요."],
+    ["들 때 내쉬기", "올릴 때 내쉬고 내릴 때 들이마시며, 무릎을 굽혀 반동을 쓰지 않아요."],
+    ["균형 주의", "발판에서 발이 미끄러지지 않게 미끄럼 방지 판을 쓰고, 어지러우면 렉을 다시 걸어요."]
+  ],
+  db_calf_raise: [
+    ["한 발로 서기", "한 손에 덤벨을 들고 발판(계단·원판)에 한 발 앞부분만 걸쳐 서요. 반대 손으로 벽을 잡아요."],
+    ["한쪽 종아리 끝까지", "뒤꿈치를 최대한 들어 1초 멈추고 3초에 걸쳐 내려요. 한쪽당 12~15회."],
+    ["들 때 내쉬기", "올릴 때 내쉬고 내릴 때 들이마시며, 균형을 잃으면 벽을 더 잡아요."],
+    ["발목 흔들림 주의", "발목이 옆으로 흔들리면 아킬레스에 부담이 와요. 발끝을 정면으로 두고 천천히 해요."]
+  ],
+  donkey_calf: [
+    ["허리 숙이고 패드 대기", "허리를 숙여 패드에 골반을 대고 어깨는 손잡이에 고정해요. 발 앞부분을 발판에 걸쳐요."],
+    ["뒤꿈치 들고 늘여 내리기", "허리를 편 채 뒤꿈치를 들어 종아리를 최대로 조인 뒤, 뒤꿈치를 아래로 떨어뜨려 길게 늘여요."],
+    ["들 때 내쉬기", "올릴 때 내쉬고 내릴 때 들이마시며 15회 반복해요."],
+    ["허리 부담 주의", "상체를 둥글게 말면 허리에 부담이 와요. 복부에 힘을 주고 시선은 아래로."]
+  ],
+  reverse_calf: [
+    ["발뒤꿈치를 발판에 걸기", "발판이나 원판에 발뒤꿈치를 걸치고 발 앞부분은 공중에 띄워요. 손으로 지지해요."],
+    ["발끝을 위로 들기", "발끝을 최대한 위로 들어 정강이 앞쪽을 조이고 1초 멈춘 뒤 천천히 내려요."],
+    ["들 때 내쉬기", "발끝을 올릴 때 내쉬고 내릴 때 들이마시며 15~20회 가볍게 해요."],
+    ["정강이 통증 주의", "정강이 앞이 너무 아프면 범위를 줄이고, 발목을 강하게 튕기지 않아요."]
+  ],
+  single_leg_calf_press: [
+    ["한 발만 발판에", "레그프레스에 한 발만 발 앞부분을 걸치고 반대 다리는 발판 밖에 둬요. 무게는 양발의 절반부터."],
+    ["발목으로 밀기", "무릎을 살짝 굽힌 채 발목만 펴서 밀고, 돌아올 때 종아리를 길게 늘여요. 한쪽당 12회."],
+    ["밀 때 내쉬기", "밀어낼 때 내쉬고 돌아올 때 들이마시며 골반이 들리지 않게 해요."],
+    ["골반 들림 주의", "골반이 패드에서 뜨면 허리에 부담이 와요. 무게를 낮추고 복부에 힘을 줘요."]
+  ],
+  tibialis_raise: [
+    ["벽에 기대 서기", "벽에서 30cm 떨어져 서서 등과 엉덩이를 벽에 붙이고 발뒤꿈치를 바닥에 둬요."],
+    ["발끝 들어 올리기", "발끝을 최대한 위로 들어 정강이 앞쪽을 조이고 1초 멈춘 뒤 천천히 내려요. 15~20회."],
+    ["들 때 내쉬기", "발끝을 올릴 때 내쉬고 내릴 때 들이마시며, 몸이 벽에서 떨어지지 않게 해요."],
+    ["발목 앞 통증 주의", "정강이 앞이 아프면 범위를 줄이고, 신발을 벗고 천천히 해요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 등 ---------- */
+  conventional_deadlift: [
+    ["바 위치와 그립", "바를 정강이에 닿게 두고 발을 골반 너비로. 어깨너비보다 살짝 넓게 잡고 숨을 크게 마셔요."],
+    ["가슴 들고 밀어 올리기", "가슴을 들고 복압을 만든 뒤 다리로 바닥을 밀며 바를 허벅지에 붙여 세워요. 어깨와 골반이 같이 올라가요."],
+    ["일어설 때 내쉬기", "무게가 허벅지 중간을 지날 때 내쉬고, 내릴 때는 골반을 뒤로 보내며 들이마셔요."],
+    ["허리 말림 금지", "바가 몸에서 떨어지거나 허리가 둥글면 위험해요. 무게를 낮추고 스포터 없이 무리하지 않아요."]
+  ],
+  db_pullover: [
+    ["벤치에 눕기", "벤치에 누워 양손으로 덤벨 하나를 받치고 팔을 가슴 위로 뻗어요. 발은 바닥에."],
+    ["머리 뒤로 넘기기", "팔꿈치를 살짝 굽힌 각도로 고정하고 덤벨을 머리 뒤로 천천히 넘겨 광배를 늘여요."],
+    ["넘길 때 들이마시고 당길 때 내쉬기", "늘일 때 숨을 마시고 가슴 쪽으로 당길 때 내쉬며 갈비뼈를 내려요."],
+    ["허리 꺾임 주의", "허리를 젖혀 범위를 늘리지 말고, 어깨가 아프면 범위를 줄여요."]
+  ],
+  cable_pullover: [
+    ["도르래 높이", "도르래를 어깨보다 높게 두고 직선 바를 어깨너비로 잡아 한 발 앞으로 나가요."],
+    ["팔 편 채 눌러 내리기", "팔꿈치를 살짝 굽힌 채 머리 위에서 허벅지 쪽으로 바를 눌러 내려요. 광배가 조여요."],
+    ["내릴 때 내쉬기", "눌러 내릴 때 내쉬고 돌아갈 때 들이마시며 장력을 계속 유지해요."],
+    ["어깨 으쓱 주의", "어깨가 올라가면 승모로 당기게 돼요. 견갑을 내린 채 몸통을 고정해요."]
+  ],
+  reverse_grip_pulldown: [
+    ["시트와 그립", "허벅지 패드를 눌러 앉고 손바닥이 나를 보게 어깨너비로 바를 잡아요."],
+    ["가슴 위로 당기기", "가슴을 들고 팔꿈치를 옆구리 쪽으로 당겨 바가 쇄골 아래에 오게 해요. 광배 아래쪽이 접혀요."],
+    ["당길 때 내쉬기", "당길 때 내쉬고 돌아갈 때 3초에 걸쳐 들이마시며 팔을 끝까지 펴요."],
+    ["허리 젖힘 주의", "허리를 젖혀 반동을 쓰지 말고 흉추만 살짝 펴요. 팔이 먼저 지치면 그립을 넓혀요."]
+  ],
+  db_hyperextension: [
+    ["패드에 골반 걸치기", "백익스텐션대에 골반을 걸치고 발목을 고정해요. 가슴에 덤벨 하나를 안아요."],
+    ["일직선까지만 들기", "허리를 편 채 상체를 몸통과 일직선이 될 때까지만 들어요. 더 젖히지 않아요."],
+    ["올릴 때 내쉬기", "상체를 올릴 때 내쉬고 내릴 때 들이마시며 천천히 12회 해요."],
+    ["허리 통증 주의", "허리가 아프면 무게를 빼고 맨몸으로 해요. 엉덩이로 일어난다는 느낌을 유지해요."]
+  ],
+  seated_cable_row_rope: [
+    ["발판과 로프", "발을 넓게 디디고 로프 끝을 잡아 팔을 앞으로 뻗어요. 허리를 세워 앉아요."],
+    ["팔꿈치 몸통에 붙여 당기기", "팔꿈치를 몸통에 붙인 채 배꼽 쪽으로 당기고, 마지막에 견갑을 한 번 더 모아요."],
+    ["당길 때 내쉬기", "당길 때 내쉬고 돌아갈 때 등을 길게 늘여 들이마셔요."],
+    ["몸통 흔들림 주의", "상체를 앞뒤로 크게 흔들면 허리로 당기게 돼요. 무게를 낮추고 몸통을 고정해요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 어깨 ---------- */
+  db_reverse_fly: [
+    ["상체 숙이고 덤벨 잡기", "상체를 45° 숙이고 가벼운 덤벨을 나란히 들어요. 무릎은 살짝 굽혀요."],
+    ["옆으로 벌리기", "팔꿈치를 살짝 굽힌 채 어깨 높이까지만 옆으로 벌리고 날개뼈는 고정해요."],
+    ["벌릴 때 내쉬기", "벌릴 때 내쉬고 모을 때 들이마시며 15회 천천히 해요."],
+    ["반동 주의", "무게가 크면 상체를 튕겨 올려요. 2~3kg로 줄이고 어깨 뒤쪽 자극에 집중해요."]
+  ],
+  cable_rear_delt_fly: [
+    ["도르래 높이", "도르래를 어깨 높이에 두고 한 발 앞으로 나가 팔을 교차해 잡아요."],
+    ["옆으로 벌리기", "팔꿈치를 살짝 굽힌 채 양팔을 옆으로 벌려요. 어깨 뒤쪽이 조이는 느낌."],
+    ["벌릴 때 내쉬기", "벌릴 때 내쉬고 돌아올 때 들이마시며 장력을 유지해요."],
+    ["어깨 앞말림 주의", "어깨가 앞으로 말리면 가슴이 먼저 써요. 가슴을 열고 견갑을 뒤로 모아요."]
+  ],
+  hs_shoulder_press: [
+    ["시트 높이", "손잡이가 어깨 높이에 오게 시트를 맞추고 등받이에 허리를 붙여요."],
+    ["수직으로 밀기", "팔꿈치를 살짝 앞으로 두고 위로 밀어요. 정점에서 팔을 완전히 잠그지 않아요."],
+    ["밀 때 내쉬기", "밀 때 내쉬고 내릴 때 2~3초 천천히 들이마셔요."],
+    ["허리 젖힘 주의", "허리를 젖혀 밀면 어깨 대신 허리가 써요. 갈비뼈를 내리고 복부에 힘을 줘요."]
+  ],
+  smith_ohp: [
+    ["바 높이와 스탠스", "바를 턱 높이에 걸고 어깨너비로 잡아요. 발은 골반 너비, 복부에 힘을 줘요."],
+    ["수직으로 밀기", "턱을 살짝 들어 얼굴을 피하며 바를 수직으로 밀고, 내릴 때 쇄골 위까지 내려요."],
+    ["밀 때 내쉬기", "밀 때 내쉬고 내릴 때 들이마시며 복압을 유지해요."],
+    ["허리 과신전 주의", "허리를 젖히면 허리 통증으로 이어져요. 갈비뼈를 내리고 엉덩이에 힘을 줘요."]
+  ],
+  cable_face_pull_rope: [
+    ["도르래 높이", "도르래를 이마보다 살짝 높게 두고 로프 끝을 잡아 한 발 앞으로 나가요."],
+    ["얼굴로 당기기", "팔꿈치를 어깨보다 높게 유지하며 로프를 얼굴 양옆으로 당겨요. 견갑이 모여요."],
+    ["당길 때 내쉬기", "당길 때 내쉬고 돌아갈 때 들이마시며 15회 이상 가볍게 해요."],
+    ["무게 욕심 주의", "무게가 크면 승모만 써요. 가볍게 유지하고 후면 어깨 자극에 집중해요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 가슴 ---------- */
+  hs_incline_press: [
+    ["시트 높이", "시트를 낮게 잡아 손잡이가 쇄골 아래(가슴 위쪽)에 오게 하고 등받이에 붙어 앉아요."],
+    ["위·안쪽으로 밀기", "견갑을 내린 채 손잡이를 위·안쪽으로 밀고, 돌아올 때 가슴이 늘어나는 지점까지 내려요."],
+    ["밀 때 내쉬기", "밀 때 내쉬고 돌아올 때 3초에 걸쳐 들이마셔요."],
+    ["어깨 통증 주의", "어깨 앞이 아프면 시트를 조금 올리고 범위를 줄여요. 팔꿈치를 45°로 유지해요."]
+  ],
+  high_cable_fly: [
+    ["도르래 높이와 스탠스", "양쪽 도르래를 어깨보다 높게 두고 한 발 앞으로 나가 팔을 살짝 굽혀 잡아요."],
+    ["아래·안쪽으로 모으기", "팔을 아래·안쪽으로 큰 원을 그리며 모아요. 가슴 아래쪽이 조여요."],
+    ["모을 때 내쉬기", "모을 때 내쉬고 벌릴 때 들이마시며 몸통은 고정해요."],
+    ["어깨선 넘김 주의", "팔이 어깨선보다 뒤로 넘어가면 어깨에 부담이 와요. 가슴이 늘어나는 범위까지만 벌려요."]
+  ],
+  assisted_dip: [
+    ["보조 무게 걸기", "어시스트 머신에 보조 무게를 충분히 걸고(몸무게 − 보조) 손잡이를 잡고 올라가요."],
+    ["숙여 내려가기", "상체를 30° 숙이고 팔꿈치를 옆으로 굽혀 가슴이 늘어나는 지점까지 내려가요."],
+    ["내려갈 때 들이마시고 밀 때 내쉬기", "내려갈 때 숨을 마시고 밀어 올릴 때 내쉬며 어깨를 으쓱하지 않아요."],
+    ["어깨 통증 주의", "어깨가 아프면 보조 무게를 늘리고 범위를 줄여요. 통증이 계속되면 딥스 대신 프레스를 해요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 코어 ---------- */
+  ab_rollout: [
+    ["무릎 꿇고 롤러 잡기", "매트에 무릎을 꿇고 롤러를 어깨너비로 잡아요. 골반을 살짝 말아 허리를 편평하게."],
+    ["앞으로 굴리기", "배에 힘을 준 채 롤러를 앞으로 굴려요. 허리가 뜨기 직전까지만 나가고 배로 당겨 돌아와요."],
+    ["나갈 때 내쉬고 돌아올 때 들이마시기", "굴릴 때 길게 내쉬고 돌아올 때 들이마시며 복압을 유지해요."],
+    ["허리 통증 주의", "허리가 아프면 범위를 절반으로 줄이거나 벽을 앞에 두고 해요. 절대 허리로 버티지 않아요."]
+  ],
+  cable_woodchop: [
+    ["도르래 높이와 스탠스", "도르래를 어깨보다 높게 두고 옆으로 서서 두 손으로 손잡이를 잡아요."],
+    ["대각선으로 당기기", "갈비뼈를 돌려 대각선 아래로 당기고, 팔이 아니라 몸통으로 힘을 써요. 한쪽 10~12회."],
+    ["당길 때 내쉬기", "당길 때 내쉬고 돌아갈 때 들이마시며 골반은 거의 고정해요."],
+    ["허리 돌림 주의", "허리 전체를 크게 돌리면 허리 부담이 와요. 흉추와 갈비뼈 위주로 움직여요."]
+  ],
+  side_plank_hip_raise: [
+    ["사이드 플랭크 만들기", "팔꿈치를 어깨 아래에 두고 옆으로 누워 몸을 일직선으로 들어요. 발은 포개요."],
+    ["골반 올렸다 내리기", "골반을 천천히 아래로 내렸다가 다시 올려 일직선을 만들어요. 10~12회."],
+    ["올릴 때 내쉬기", "골반을 올릴 때 내쉬고 내릴 때 들이마시며 목과 어깨에 힘을 빼요."],
+    ["허리 통증 주의", "허리가 아프면 무릎을 굽혀 난이도를 낮추고, 어깨가 아프면 팔꿈치 위치를 조정해요."]
+  ],
+  machine_reverse_crunch: [
+    ["시트·패드 세팅", "상체를 패드에 고정하고 손잡이를 잡아요. 무릎 패드가 가슴 앞에 오게 맞춰요."],
+    ["무릎 말아 올리기", "골반을 말아 무릎을 가슴 쪽으로 끌어올리고 하복부를 조인 뒤 천천히 돌아가요."],
+    ["말 때 내쉬기", "골반을 말아 올릴 때 내쉬고 내릴 때 들이마시며 반동을 쓰지 않아요."],
+    ["허리 통증 주의", "허리가 아프면 범위를 줄이고, 무게보다 하복부 수축에 집중해요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 하체 ---------- */
+  front_foot_split_squat: [
+    ["앞발 높이와 스탠스", "앞발을 낮은 원판(2~5cm)에 올리고 뒤발은 뒤로 길게 빼요. 덤벨을 양손에 들어요."],
+    ["수직으로 앉기", "상체를 세운 채 앞 무릎이 발끝 방향으로 굽도록 앉아요. 뒤 무릎은 바닥에 닿기 직전까지."],
+    ["앉을 때 들이마시고 일어날 때 내쉬기", "내려갈 때 숨을 마시고 앞발 뒤꿈치로 밀어 일어날 때 내쉬어요."],
+    ["앞 무릎 부담 주의", "앞 무릎이 안으로 모이거나 발끝을 넘으면 부담이 와요. 높이를 낮추고 범위를 조절해요."]
+  ],
+  reverse_lunge: [
+    ["스탠스와 덤벨", "덤벨을 양옆에 들고 발을 골반 너비로 서요. 시선은 정면."],
+    ["뒤로 디디며 앉기", "한 발을 뒤로 디디며 두 무릎이 90°가 되게 앉아요. 앞 무릎은 발끝 방향, 상체는 세워요."],
+    ["일어날 때 내쉬기", "내려갈 때 들이마시고 앞발 뒤꿈치로 밀어 일어날 때 내쉬며 좌우를 번갈아 해요."],
+    ["균형 주의", "뒤꿈치가 들리거나 몸이 흔들리면 무게를 줄이고 보폭을 넓혀요."]
+  ],
+  smith_lunge: [
+    ["바와 발 위치", "바를 승모에 얹고 한 발을 앞에, 한 발을 뒤로 크게 벌려 서요. 렉을 풀어요."],
+    ["수직으로 앉기", "바가 앞뒤로 흔들리지 않게 수직으로 앉아요. 앞발 뒤꿈치로 바닥을 밀어요."],
+    ["일어날 때 내쉬기", "앉을 때 들이마시고 일어날 때 내쉬며 좌우 세트를 나눠서 해요."],
+    ["무릎·허리 주의", "앞 무릎이 안쪽으로 모이지 않게 하고, 허리를 젖히지 않아요. 렉 높이를 꼭 확인해요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 뒤벅지 ---------- */
+  db_seated_leg_curl: [
+    ["의자와 덤벨 세팅", "의자에 앉아 발목에 덤벨을 걸고 손으로 의자를 잡아 몸통을 고정해요."],
+    ["뒤꿈치 당기기", "무릎을 굽혀 뒤꿈치를 아래·뒤로 당겨 뒤벅지를 조이고 1초 멈춰요. 한쪽 12회."],
+    ["당길 때 내쉬기", "당길 때 내쉬고 내릴 때 3초에 걸쳐 들이마시며 골반은 붙여 둬요."],
+    ["골반 들림 주의", "골반이 들리면 무게가 큰 거예요. 무게를 낮추고 뒤벅지 자극만 확인해요."]
+  ],
+  cable_pull_through_rdl: [
+    ["도르래와 스탠스", "도르래를 낮게 두고 로프를 다리 사이로 잡아 등지고 서요. 발은 어깨너비."],
+    ["골반 뒤로 보내기", "무릎을 살짝 굽힌 채 골반을 뒤로 보내 뒤벅지가 늘어나는 지점까지 내려가요. 허리는 편 채."],
+    ["내려갈 때 들이마시고 일어날 때 내쉬기", "힌지로 내려갈 때 숨을 마시고 엉덩이로 밀어 일어날 때 내쉬어요."],
+    ["허리 말림 주의", "허리가 둥글게 말리면 부담이 와요. 가슴을 들고 뒤벅지 긴장이 풀리기 전에 일어나요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 팔 ---------- */
+  baseball_curl: [
+    ["그립 세팅", "덤벨을 뉴트럴(손바닥이 마주 보게)로 잡고 팔꿈치를 옆구리에 붙여 서요."],
+    ["팔꿈치 고정 컬", "팔꿈치를 고정한 채 덤벨을 어깨 쪽으로 올리고 2초에 걸쳐 내려요. 전완이 같이 조여요."],
+    ["올릴 때 내쉬기", "올릴 때 내쉬고 내릴 때 들이마시며 몸통 반동을 쓰지 않아요."],
+    ["손목 꺾임 주의", "손목을 안쪽으로 꺾으면 통증이 와요. 손목은 중립으로 유지해요."]
+  ],
+  overhead_rope_ext: [
+    ["도르래와 자세", "도르래를 낮게 두고 로프를 등지고 잡아 머리 뒤로 넘겨요. 팔꿈치를 귀 옆에 고정."],
+    ["위로 펴기", "팔꿈치 위치를 유지한 채 로프를 위로 펴요. 삼두 장두가 길게 늘어나요."],
+    ["펼 때 내쉬기", "펼 때 내쉬고 돌아올 때 3초에 걸쳐 들이마시며 팔꿈치가 벌어지지 않게 해요."],
+    ["허리 꺾임 주의", "허리를 젖혀 반동을 쓰지 말고 갈비뼈를 내려요. 어깨가 아프면 로프 대신 밧줄 길이를 조정해요."]
+  ],
+
+  /* ---------- 기존 부위 보강 — 유산소 ---------- */
+  treadmill_incline_walk: [
+    ["경사·속도 세팅", "경사 10%, 속도 4.5km/h로 시작해 안전핀을 확인하고 천천히 올라가요."],
+    ["상체 세우고 걷기", "손잡이를 잡지 않고 팔을 흔들며 발뒤꿈치로 디뎌요. 시선은 정면."],
+    ["대화 가능한 호흡", "숨이 차지만 대화가 가능한 강도(Zone 2)를 유지하며 20~30분 걸어요."],
+    ["종아리·아킬레스 주의", "종아리가 아프면 경사를 2% 낮추고, 어지러우면 속도를 줄여 안전핀을 당겨요."]
+  ],
+
+  /* ---------- 스트레칭 12종 ---------- */
+  butterfly_stretch: [
+    ["앉아서 발바닥 맞대기", "바닥에 앉아 발바닥끼리 붙이고 발을 몸 쪽으로 당겨요. 허리는 세워요."],
+    ["무릎 천천히 내리기", "손으로 발목을 잡고 무릎을 바닥 쪽으로 천천히 눌러 허벅지 안쪽을 늘여요."],
+    ["내쉬며 조금 더", "숨을 내쉴 때마다 조금씩 범위를 늘리며 30초 이상 유지해요."],
+    ["무릎 통증 주의", "무릎이 아프면 발을 몸에서 멀리 두고 범위를 줄여요. 튕기지 않아요."]
+  ],
+  side_lunge_stretch: [
+    ["옆으로 넓게 서기", "발을 어깨너비 2배로 벌려 서서 한쪽 무릎을 굽혀요."],
+    ["펴진 다리 늘여주기", "골반을 뒤로 빼며 펴진 다리 안쪽이 늘어나는 지점에서 멈춰요. 양쪽 30초."],
+    ["내쉬며 숙이기", "숨을 내쉬며 상체를 펴진 다리 쪽으로 살짝 숙여요."],
+    ["허리 말림 주의", "허리를 둥글게 말지 말고 골반에서 접어요. 무릎이 아프면 깊이를 줄여요."]
+  ],
+  step_calf_stretch: [
+    ["계단 끝에 발 걸치기", "계단이나 원판 끝에 발 앞부분을 걸치고 손으로 난간을 잡아요."],
+    ["뒤꿈치 내리기", "뒤꿈치를 천천히 아래로 떨어뜨려 종아리가 길게 늘어나게 해요. 30초."],
+    ["내쉬며 무게 싣기", "숨을 내쉴 때 뒤꿈치에 체중을 조금씩 실어요."],
+    ["아킬레스 통증 주의", "따끔하면 바로 올라와 범위를 줄이고, 반동으로 튕기지 않아요."]
+  ],
+  wall_calf_stretch: [
+    ["벽 앞에 서기", "벽을 짚고 한 발을 뒤로 길게 디뎌요. 뒷발 발끝은 정면."],
+    ["뒤꿈치 바닥에 붙이기", "뒷발 뒤꿈치를 바닥에 붙인 채 골반을 앞으로 밀어 종아리를 늘여요. 양쪽 30초."],
+    ["내쉬며 밀기", "숨을 내쉴 때 골반을 조금 더 앞으로 보내요. 허리는 곧게."],
+    ["무릎 굽힘 응용 주의", "뒷 무릎을 굽히면 가자미근, 펴면 비복근이 늘어나요. 통증이 오면 멈춰요."]
+  ],
+  foam_roll_calf: [
+    ["롤러 위에 종아리 올리기", "앉아서 폼롤러를 종아리 아래에 두고 다른 다리를 포개 체중을 실어요."],
+    ["천천히 굴리기", "발목을 위아래로 움직이며 종아리를 30초씩 굴려요. 아픈 곳은 짧게 머물러요."],
+    ["내쉬며 이완", "아픈 지점에서 숨을 내쉬며 힘을 빼요."],
+    ["과도한 압박 주의", "너무 세게 누르면 멍이 들어요. 체중의 절반 정도로 가볍게 굴려요."]
+  ],
+  foam_roll_adductor: [
+    ["엎드려 롤러 두기", "엎드려 한쪽 허벅지 안쪽에 폼롤러를 두고 팔꿈치로 상체를 지지해요."],
+    ["안쪽 굴리기", "허벅지 안쪽을 사타구니에서 무릎 쪽으로 천천히 굴려요. 30초."],
+    ["내쉬며 힘 빼기", "아픈 지점에서 숨을 내쉬고 다리 힘을 빼요."],
+    ["무릎 안쪽 주의", "무릎 안쪽 관절 부위는 피하고 근육만 굴려요."]
+  ],
+  glute_med_stretch: [
+    ["한 다리 넘겨 앉기", "바닥에 앉아 한쪽 다리를 몸 앞으로 넘겨 무릎을 굽히고 반대 다리는 뒤로 둬요."],
+    ["엉덩이 바깥 늘여주기", "골반을 정면으로 두고 상체를 넘긴 다리 쪽으로 살짝 숙여요. 양쪽 30초."],
+    ["내쉬며 숙이기", "숨을 내쉴 때 상체를 조금 더 숙이며 엉덩이 바깥 긴장을 풀어요."],
+    ["무릎 통증 주의", "무릎이 아프면 넘긴 다리를 발목만 걸치게 하고 범위를 줄여요."]
+  ],
+  cross_body_hip_stretch: [
+    ["누워서 무릎 잡기", "누워 한쪽 무릎을 굽혀 반대쪽 어깨 방향으로 끌어당겨요. 반대 다리는 펴서 바닥에."],
+    ["어깨 고정하고 당기기", "반대 어깨가 바닥에서 뜨지 않게 유지하며 30초 늘여요."],
+    ["내쉬며 당기기", "숨을 내쉴 때 무릎을 조금 더 당겨 엉덩이 바깥을 늘여요."],
+    ["허리 통증 주의", "허리가 아프면 반대 무릎을 굽혀 발을 바닥에 두고 해요."]
+  ],
+  foam_roll_glute_med: [
+    ["옆으로 눕기", "옆으로 누워 폼롤러를 엉덩이 바깥쪽 아래에 두고 위쪽 다리를 굽혀 지지해요."],
+    ["바깥쪽 굴리기", "엉덩이 바깥에서 골반 위쪽까지 천천히 굴려요. 30초."],
+    ["내쉬며 이완", "아픈 지점에서 숨을 내쉬며 긴장을 풀어요."],
+    ["골반뼈 주의", "엉덩이뼈(대퇴골 돌출부) 바로 위는 피하고 근육만 굴려요."]
+  ],
+  couch_stretch: [
+    ["벽 앞에 무릎 꿇기", "벽 앞에서 한쪽 정강이를 벽에 세우고 무릎을 벽 가까이 붙여 앉아요."],
+    ["골반 앞으로 밀기", "상체를 세운 채 골반을 앞으로 밀어 허벅지 앞·고관절 앞을 늘여요. 30~40초."],
+    ["내쉬며 밀기", "숨을 내쉴 때 골반을 조금 더 밀되 허리는 젖히지 않아요."],
+    ["무릎 통증 주의", "무릎이 아프면 매트를 깔고 범위를 줄여요. 허리가 꺾이면 멈춰요."]
+  ],
+  standing_hip_hinge_stretch: [
+    ["한 발 뒤로 디디기", "한 발을 뒤로 디디고 발끝을 살짝 바깥으로 두고 서요. 손은 허리에."],
+    ["골반 뒤로 보내 숙이기", "허리를 편 채 골반을 뒤로 보내며 상체를 숙여 뒤벅지가 늘어나게 해요. 30초."],
+    ["내쉬며 깊게", "숨을 내쉴 때 골반을 조금 더 뒤로 보내요."],
+    ["허리 말림 주의", "허리를 둥글게 말면 허리에 부담이 와요. 가슴을 들고 골반에서 접어요."]
+  ],
+  tibialis_stretch: [
+    ["발등 대고 앉기", "무릎을 꿇고 발등을 바닥에 대고 앉아요. 발목이 아프면 손으로 지지해요."],
+    ["상체 살짝 뒤로", "상체를 살짝 뒤로 보내 정강이 앞이 늘어나게 해요. 20~30초."],
+    ["내쉬며 이완", "숨을 내쉬며 발목 힘을 빼요."],
+    ["발목 통증 주의", "발목 앞이 따끔하면 바로 자세를 풀고 범위를 줄여요."]
   ]
 };
 
@@ -2866,7 +3481,9 @@ function monthKey(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1); }
 /* ---------- state ---------- */
 function defaultState() {
   return {
-    version: 5,
+    version: 6,
+    rev: 0,
+    savedAt: null,
     profile: { name: DEFAULT_PROFILE.name },
     inbody: seedInbody(),
     records: seedRecords(),
@@ -2901,6 +3518,8 @@ function defaultState() {
     planOpen: [],          // plan 단계에서 펼친 종목
     lastRecordId: null,    // 방금 저장한 기록 (1회 분석 기본값)
     anaSessionId: null,    // 1회 분석에서 고른 기록
+    /* v5.4 — 1회 안내 배너(재분류·편측×2·어시스트) 표시 여부 */
+    v54Notice: false,
     sync: { token: "", gistId: "", auto: false, lastAt: null, lastMsg: "" }
   };
 }
@@ -2943,14 +3562,21 @@ function loadState() {
     state.inbody = state.inbody.map(normalizeInbody).filter(Boolean);
     if (state.session) state.session = normalizeSession(state.session);
     if (["week", "month", "session", "inbody"].indexOf(state.anaTab) < 0) state.anaTab = "week";
-    state.version = 5;
+    state.version = 6;
+    state.rev = isFinite(+p.rev) ? +p.rev : 0;
+    state.v54Notice = !!p.v54Notice;
   } catch (e) { console.warn("state load failed", e); }
 }
 let saveTimer = null;
 function saveState(now) {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   const write = () => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      /* v5.4 — 탭 간 충돌 방지용 증가 카운터 + 마지막 저장 시각 */
+      state.rev = (+state.rev || 0) + 1;
+      state.savedAt = new Date().toISOString();
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    } catch (e) {}
     /* 비공개 Gist 자동 백업이 켜져 있으면 저장 후 조용히 동기화 */
     if (!syncRunning && state.sync && state.sync.auto) scheduleAutoSync();
   };
@@ -3156,6 +3782,12 @@ function normalizeRecord(rec) {
   if (rec.splitMin && typeof rec.splitMin === "object") {
     const sp = {};
     SPLIT_CATS.forEach(k => { if (rec.splitMin[k] !== undefined && isFinite(+rec.splitMin[k])) sp[k] = Math.max(0, Math.round(+rec.splitMin[k])); });
+    /* v5.4 — 기록 수정 시트에서 유산소·스트레칭 시간을 칩으로 직접 고친 값은 계속 유지한다 */
+    if (rec.splitMin.manual && typeof rec.splitMin.manual === "object") {
+      const man = {};
+      ["cardio", "stretch"].forEach(k => { if (rec.splitMin.manual[k]) man[k] = true; });
+      if (Object.keys(man).length) sp.manual = man;
+    }
     if (Object.keys(sp).length) o.splitMin = sp;
   }
   return o;
@@ -3317,6 +3949,8 @@ function resolveTimeSplit(total, cardioIn, stretchIn, hasStrength) {
   total = Math.max(0, Math.round(+total || 0));
   let cardio = Math.max(0, Math.round(+cardioIn || 0));
   let stretch = Math.max(0, Math.round(+stretchIn || 0));
+  /* v5.4 — 입력한 유산소·스트레칭 시간을 어떤 경로로도 자르지 않는다 (총 시간이 그보다 작으면 총 시간을 올린다) */
+  if (total < cardio + stretch) total = cardio + stretch;
   if (cardio > total) cardio = total;
   stretch = Math.max(0, Math.min(stretch, total - cardio));
   const strength = hasStrength ? Math.max(0, total - cardio - stretch) : 0;
@@ -3345,10 +3979,49 @@ function recordTimeSplit(rec) {
   const total = recordMinutes(rec);
   const info = recordPartInfo(rec);
   const sp = rec.splitMin && typeof rec.splitMin === "object" ? rec.splitMin : null;
-  /* 유산소는 입력한 시간이 곧 실측값 — 입력을 고치면 그 값이 따른다 */
-  const cardioIn = info.cardioMin > 0 ? info.cardioMin : (sp && isFinite(+sp.cardio) ? +sp.cardio : 0);
-  const stretchIn = sp && isFinite(+sp.stretch) ? +sp.stretch : recordStretchMin(rec);
+  const man = (sp && sp.manual && typeof sp.manual === "object") ? sp.manual : {};
+  /* 유산소는 입력한 시간이 곧 실측값 — 입력을 고치면 그 값이 따른다.
+     단 기록 수정 시트에서 칩으로 직접 고친 값(manual)은 그 값을 우선한다. */
+  const cardioIn = (man.cardio && sp && isFinite(+sp.cardio)) ? Math.max(0, +sp.cardio)
+    : (info.cardioMin > 0 ? info.cardioMin : (sp && isFinite(+sp.cardio) ? +sp.cardio : 0));
+  /* v5.4 — 스트레칭은 세트가 진실. 세트가 하나라도 있으면 캐시(0분)를 보지 않는다.
+     단 사용자가 기록 수정 시트에서 칩으로 직접 고친 값(manual)은 그 값을 우선한다. */
+  const setStretch = info.stretchSec > 0 ? Math.max(1, Math.round(info.stretchSec / 60)) : 0;
+  const stretchIn = (man.stretch && sp && isFinite(+sp.stretch)) ? +sp.stretch
+    : (setStretch > 0 ? setStretch : (sp && isFinite(+sp.stretch) ? +sp.stretch : 0));
   return resolveTimeSplit(total, cardioIn, stretchIn, info.strengthSets > 0);
+}
+/* v5.4 — 기록 편집(세트·유산소·시간 칩) 한 번으로 분할·칩·kcal을 함께 다시 계산한다 */
+function estimateRecordKcal(rec, sp) {
+  if (!rec) return 0;
+  sp = sp || recordTimeSplit(rec);
+  return Math.max(0, Math.round(sp.strength * 4.9 + sp.stretch * 1.6 + recordVolume(rec) * 0.02 + recordCardioKcal(rec)));
+}
+function recalcRecordDerived(r) {
+  if (!r) return { total: 0, strength: 0, cardio: 0, stretch: 0 };
+  const info = recordPartInfo(r);
+  const sp = (r.splitMin && typeof r.splitMin === "object") ? r.splitMin : (r.splitMin = {});
+  const man = (sp.manual && typeof sp.manual === "object") ? sp.manual : (sp.manual = {});
+  /* 유산소는 기록의 유산소 입력이 진실, 없으면 저장된 분할 캐시를 그대로 쓴다.
+     칩으로 직접 고친 값(manual)은 입력보다 우선해 수동 조율을 살린다. */
+  const cardio = (man.cardio && isFinite(+sp.cardio)) ? Math.max(0, Math.round(+sp.cardio))
+    : (info.cardioMin > 0 ? Math.round(info.cardioMin) : Math.max(0, Math.round(+sp.cardio || 0)));
+  const setStretch = info.stretchSec > 0 ? Math.max(1, Math.round(info.stretchSec / 60)) : 0;
+  const stretch = (man.stretch && isFinite(+sp.stretch)) ? Math.max(0, Math.round(+sp.stretch))
+    : (setStretch > 0 ? setStretch : Math.max(0, Math.round(+sp.stretch || 0)));
+  let total = Math.max(0, Math.round(+r.duration || 0));
+  if (total <= 0) total = Math.round(cardio + stretch + info.strengthSets * 1.75 + 5);
+  /* 합이 총 시간보다 크면 총 시간을 입력값에 맞춰 올리고, 남는 값을 근력에 배정한다 */
+  if (total < cardio + stretch) total = cardio + stretch;
+  const strength = info.strengthSets > 0 ? Math.max(0, total - cardio - stretch) : 0;
+  r.duration = total;
+  sp.strength = strength;
+  sp.cardio = cardio;
+  sp.stretch = stretch;
+  if (Object.keys(man).length) sp.manual = man;
+  r.splitMin = sp;
+  r.kcal = estimateRecordKcal(r, resolveTimeSplit(total, cardio, stretch, info.strengthSets > 0));
+  return { total, strength, cardio, stretch };
 }
 /* ▶ 를 아직 누르지 않은 대기 상태 (경과 0:00) */
 function isTimerWaiting(s) { const t = sessionTimer(s); return !!t.paused && !t.started; }
@@ -3441,8 +4114,9 @@ const IMPORT_KEYS = ["profile", "inbody", "records", "soreness", "notes", "routi
 function exportPayload() {
   return {
     app: "workout-tracker",
-    version: 3,
+    version: 6,
     exportedAt: new Date().toISOString(),
+    savedAt: state.savedAt || null,
     profile: state.profile,
     inbody: state.inbody,
     records: state.records,
@@ -3541,7 +4215,12 @@ function validateBackup(obj) {
   if (obj.cardioPresets !== undefined && (typeof obj.cardioPresets !== "object" || obj.cardioPresets === null || Array.isArray(obj.cardioPresets))) return "cardioPresets 형식이 올바르지 않아요";
   return null;
 }
-function applyBackup(obj) {
+function applyBackup(obj, opts) {
+  opts = opts || {};
+  obj = migrateBackup(obj);
+  /* 복원 전 상태를 따로 저장해 두고, 토스트의 실행취소로 되돌릴 수 있게 한다 */
+  stashPreviousState();
+  const localFav = Array.isArray(state.favEx) ? state.favEx.slice() : [];
   state.profile = { name: (obj.profile && typeof obj.profile.name === "string" && obj.profile.name.trim()) ? obj.profile.name.trim() : DEFAULT_PROFILE.name };
   if (Array.isArray(obj.inbody)) {
     state.inbody = obj.inbody.map(normalizeInbody).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
@@ -3556,7 +4235,13 @@ function applyBackup(obj) {
   rebuildExIndex(state.customEx);
   state.routines = normalizeRoutines(obj.routines);
   state.setupPin = (obj.setupPin && typeof obj.setupPin === "object" && !Array.isArray(obj.setupPin)) ? obj.setupPin : {};
-  state.favEx = Array.isArray(obj.favEx) ? obj.favEx.filter(id => typeof id === "string") : [];
+  /* v5.4 — 즐겨찾기 전부 해제 버그 수정
+     · 옛 백업에 favEx 키가 없으면(모름) 로컬 값을 그대로 유지
+     · 있으면 로컬과 합집합(기본) — “복원 = 되돌리기”를 원할 때만 시트에서 완전 교체를 고른다 */
+  const incomingFav = Array.isArray(obj.favEx) ? obj.favEx.filter(id => typeof id === "string") : null;
+  if (incomingFav === null) state.favEx = localFav;
+  else if (opts.replaceFav) state.favEx = incomingFav;
+  else state.favEx = Array.from(new Set(localFav.concat(incomingFav)));
   if (obj.homePlan) state.homePlan = normalizeHomePlan(obj.homePlan);
   if (obj.gym && typeof obj.gym === "object") {
     state.gym = Object.assign({}, DEFAULT_GYM, obj.gym);
@@ -3566,16 +4251,54 @@ function applyBackup(obj) {
   state.session = null;
   saveState(true);
 }
-function importFromText(text) {
+function importFromText(text, opts) {
   let obj;
   try { obj = JSON.parse(text); } catch (e) {
     return { ok: false, error: "JSON을 읽을 수 없어요 — 파일이 손상됐거나 JSON 형식이 아니에요" };
   }
   const err = validateBackup(obj);
   if (err) return { ok: false, error: err };
-  applyBackup(obj);
+  const before = backupCounts(state);
+  applyBackup(obj, opts);
+  const after = backupCounts(state);
   const unknown = state.records.reduce((a, r) => a + r.entries.filter(en => !EX_BY_ID[en.exId]).length, 0);
-  return { ok: true, records: state.records.length, inbody: state.inbody.length, unknown };
+  /* 줄어드는 항목이 있으면 사용자에게 한 번 알린다 (예: 즐겨찾기 12개 → 0개) */
+  const dropped = Object.keys(after).filter(k => after[k] < before[k]).map(k => (BACKUP_KEY_LABEL[k] || k) + " " + before[k] + "개 → " + after[k] + "개");
+  return { ok: true, records: state.records.length, inbody: state.inbody.length, unknown, dropped };
+}
+const BACKUP_KEY_LABEL = { records: "기록", routines: "루틴", customEx: "내 종목", favEx: "즐겨찾기", inbody: "인바디" };
+function backupCounts(st) {
+  return {
+    records: (st.records || []).length,
+    routines: (st.routines || []).length,
+    customEx: (st.customEx || []).length,
+    favEx: (st.favEx || []).length,
+    inbody: (st.inbody || []).length
+  };
+}
+/* 버전 정리 — 키가 없는 옛 백업은 “모름”으로 보고 빈 값으로 취급하지 않는다 */
+function migrateBackup(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  const v = +obj.version || 0;
+  if (v >= 6) return obj;
+  obj.__migratedFrom = v;
+  /* 3 → 6: favEx·homePlan 처럼 새로 생긴 키는 없으면 건드리지 않는다(applyBackup 이 판단) */
+  return obj;
+}
+/* 복원 직전 상태 스냅샷 (세션 진행과 무관하게 통째로) */
+const LS_PREV_KEY = "workout-tracker-prev";
+function stashPreviousState() {
+  try { localStorage.setItem(LS_PREV_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function restorePreviousState() {
+  try {
+    const raw = localStorage.getItem(LS_PREV_KEY);
+    if (!raw) return false;
+    const obj = JSON.parse(raw);
+    if (!obj || !Array.isArray(obj.records)) return false;
+    applyBackup(obj, { replaceFav: true });
+    return true;
+  } catch (e) { return false; }
 }
 function clearRecords() {
   state.records = [];
@@ -3593,8 +4316,25 @@ function clearRecords() {
 }
 
 /* ---------- records ---------- */
+/* v5.4 — 볼륨 규칙을 한 곳에서 정한다
+   · 편측(unilateral) 종목은 한쪽 값만 입력되므로 볼륨만 ×2 (세트 수·부하율은 ×1)
+   · 어시스트(track:"assist")는 (체중 − 보조무게) × 횟수 — 보조무게를 들어올린 무게로 더하지 않는다
+   · 맨몸(body)·시간(time)·유산소는 무게×횟수(보통 0) */
+function entryBw(s) {
+  const bw = s && +s.bw > 0 ? +s.bw : 0;
+  return bw > 0 ? bw : latestWeight();
+}
+function setVolumeOf(ex, s) {
+  if (!ex || !s) return 0;
+  const w = +s.w || 0, r = +s.r || 0;
+  if (ex.style === "유산소" || ex.stretch || ex.track === "time") return 0;
+  if (ex.track === "assist") return Math.max(0, entryBw(s) - w) * r;
+  const base = w * r;
+  return ex.unilateral ? base * 2 : base;
+}
 function entryVolume(en) {
-  return (en.sets || []).reduce((a, s) => a + ((+s.w || 0) * (+s.r || 0)), 0);
+  const ex = en ? EX_BY_ID[en.exId] : null;
+  return (en && en.sets || []).reduce((a, s) => a + setVolumeOf(ex, s), 0);
 }
 function recordVolume(r) { return (r.entries || []).reduce((a, e) => a + entryVolume(e), 0); }
 function recordSets(r) {
@@ -4456,7 +5196,23 @@ function gistBackupNow() {
   const s = state.sync || (state.sync = { token: "", gistId: "", auto: false, lastAt: null, lastMsg: "" });
   const body = { description: "근력운동 트래커 자동 백업", public: false, files: {} };
   body.files[GIST_FILE] = { content: gistPayload() };
-  const req = s.gistId ? gistApi("PATCH", "/gists/" + s.gistId, body) : gistApi("POST", "/gists", body);
+  /* v5.4 — 덮어쓰기 전에 현재 Gist 가 더 새 백업인지 확인한다 */
+  const newerCheck = s.gistId
+    ? gistApi("GET", "/gists/" + s.gistId).then(res => {
+        const files = res.files || {};
+        const file = files[GIST_FILE] || files[Object.keys(files)[0]];
+        if (!file || !file.content) return null;
+        let remote = null;
+        try { remote = JSON.parse(file.content); } catch (e) { return null; }
+        const remoteAt = remote && (remote.exportedAt || remote.savedAt) ? new Date(remote.exportedAt || remote.savedAt).getTime() : 0;
+        const localAt = state.savedAt ? new Date(state.savedAt).getTime() : 0;
+        if (remoteAt && localAt && remoteAt > localAt + 60000) {
+          throw new Error("다른 기기의 더 새 백업이 있어요 — 먼저 불러와 주세요");
+        }
+        return null;
+      }).catch(err => { throw err; })
+    : Promise.resolve(null);
+  const req = newerCheck.then(() => (s.gistId ? gistApi("PATCH", "/gists/" + s.gistId, body) : gistApi("POST", "/gists", body)));
   return req.then(res => {
     s.gistId = res.id;
     s.lastAt = isoOf(appNow());
@@ -4503,6 +5259,21 @@ function autoSyncNow() {
     .catch(() => { syncRunning = false; return false; });
 }
 function flushAutoSync() { clearTimeout(autoSyncTimer); return autoSyncNow(); }
+
+/* v5.4 — 탭 간 rev 충돌 방지: 다른 탭이 더 새 상태를 썼으면 배너로 알린다(자동 새로고침은 입력 손실 위험) */
+let tabConflictAt = 0;
+function watchTabConflicts() {
+  window.addEventListener("storage", (e) => {
+    if (!e || e.key !== LS_KEY || !e.newValue) return;
+    let other;
+    try { other = JSON.parse(e.newValue); } catch (err) { return; }
+    if (!other || !isFinite(+other.rev)) return;
+    if (+other.rev > (+state.rev || 0) + 1 && Date.now() - tabConflictAt > 20000) {
+      tabConflictAt = Date.now();
+      try { toast("다른 탭에서 최신 기록으로 바뀌었어요 · 새로고침해 주세요", 5200, "warn"); } catch (err) {}
+    }
+  });
+}
 
 /* ---------- toast / sheet ---------- */
 let toastT = null;
@@ -4725,7 +5496,10 @@ function bodySVG(view, B, selM) {
       part("quads", "path", 'd="' + capPath(51.6, 90.4, 50.6, 124, 10.6) + '"') +
       part("quads", "path", 'd="' + capPath(68.4, 90.4, 69.4, 124, 10.6) + '"') +
       part("quads", "path", 'd="' + capPath(56.4, 91.4, 56.1, 121.2, 6.8) + '"') +
-      part("quads", "path", 'd="' + capPath(63.6, 91.4, 63.9, 121.2, 6.8) + '"');
+      part("quads", "path", 'd="' + capPath(63.6, 91.4, 63.9, 121.2, 6.8) + '"') +
+      /* v5.4 — 내전근: 허벅지 안쪽 가장자리 얇은 쐐기 ×2 (quads 뒤에 그림) */
+      part("adductors", "path", 'd="' + capPath(57.9, 93.6, 58.6, 114.4, 5.0) + '"') +
+      part("adductors", "path", 'd="' + capPath(62.1, 93.6, 61.4, 114.4, 5.0) + '"');
   } else {
     body +=
       part("back", "path", 'd="M48.8 42.2 C44.2 44.6 42.6 50 43 56.4 C43.4 62.6 44.6 69 46.2 74.6 L54.4 77 C56.8 70.4 58.5 60.6 59 50.4 Z"') +
@@ -4740,8 +5514,14 @@ function bodySVG(view, B, selM) {
       part("triceps", "path", 'd="' + capPath(78.2, 45.8, 81, 72.6, 8.8) + '"') +
       part("glutes", "ellipse", 'cx="53" cy="81.6" rx="7.6" ry="7"') +
       part("glutes", "ellipse", 'cx="67" cy="81.6" rx="7.6" ry="7"') +
+      /* v5.4 — 외전근: 중둔근 자리 타원 ×2 (glutes 뒤에 그림) */
+      part("abductors", "ellipse", 'cx="48.2" cy="81.4" rx="3.6" ry="5.6"') +
+      part("abductors", "ellipse", 'cx="71.8" cy="81.4" rx="3.6" ry="5.6"') +
       part("hamstrings", "path", 'd="' + capPath(51.6, 90.4, 50.6, 124, 10.6) + '"') +
-      part("hamstrings", "path", 'd="' + capPath(68.4, 90.4, 69.4, 124, 10.6) + '"');
+      part("hamstrings", "path", 'd="' + capPath(68.4, 90.4, 69.4, 124, 10.6) + '"') +
+      /* v5.4 — 종아리: 정강이를 덮되 폭만 줄여 ×2 (hamstrings 뒤 · 앞모습에는 그리지 않음) */
+      part("calves", "path", 'd="' + capPath(50.6, 131.4, 49.9, 149.4, 9.4) + '"') +
+      part("calves", "path", 'd="' + capPath(69.4, 131.4, 70.1, 149.4, 9.4) + '"');
   }
   return '<svg viewBox="0 0 120 164" role="img" aria-label="' + (view === "front" ? "앞모습" : "뒷모습") + '">' + body + "</svg>";
 }
@@ -4789,7 +5569,7 @@ function radarSVG(series, opts) {
     if (p[0] < cx - 8) anchor = "end";
     else if (p[0] > cx + 8) anchor = "start";
     g += '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" text-anchor="' + anchor +
-      '" dominant-baseline="middle" fill="var(--ink3)" font-size="9" font-weight="700">' + MUSCLES[m].short + "</text>";
+      '" dominant-baseline="middle" fill="var(--ink3)" font-size="8.5" font-weight="700">' + MUSCLES[m].short + "</text>";
   });
   return '<svg viewBox="0 0 200 200" class="radar-svg" role="img" aria-label="부위 비중 방사형 차트">' + g + "</svg>";
 }
@@ -4898,7 +5678,7 @@ function gaugeHTML(o) {
       '<div class="gz-mk" style="left:' + (share * 100).toFixed(1) + '%"></div>' +
     "</div>" +
     '<div class="gz-scale"><span>0</span><span style="left:50%">1:1</span><span style="left:60%">1:1.5</span><span>100%</span></div>' +
-    '<div class="gz-foot num">' + (o.lSets + o.rSets > 0 ? "현재 " + (share >= 0.5 ? "1 : " + (share / (1 - share)).toFixed(2) : (1 - share) / share > 0 ? "1 : " + ((1 - share) / share).toFixed(2) : "–") : "–") +
+    '<div class="gz-foot num">' + (o.lSets + o.rSets > 0 ? "현재 " + (o.lSets === 0 || o.rSets === 0 ? "–" : (share >= 0.5 ? "1 : " + (share / (1 - share)).toFixed(2) : "1 : " + ((1 - share) / share).toFixed(2))) : "–") +
       " · " + (o.lSets + o.rSets > 0 ? (share * 100).toFixed(0) + "%가 " + o.rName : "기록 없음") + "</div>" +
     '<div class="verdict">' + IC.info + "<div>" + verdict + "</div></div>" +
   "</div>";
@@ -4974,7 +5754,7 @@ function homeRowHTML(m, B) {
   const soreLv = state.soreness[m] ? +state.soreness[m].lv : 0;
   const lt = lastTrained(m);
   const labels = ["멀쩡", "뻐근", "아파요"];
-  return '<div class="hm-row' + (picked ? " picked" : "") + '" data-m="' + m + '">' +
+  return '<div class="hm-row' + (picked ? " picked" : "") + (lt ? "" : " nohist") + '" data-m="' + m + '">' +
     '<button class="hm-pick" data-act="homesel" data-m="' + m + '" aria-pressed="' + (picked ? "true" : "false") + '" aria-label="' + MUSCLES[m].name + ' 오늘 운동 부위로 선택">' +
       '<span class="hm-ck">' + (picked ? IC.check : "") + "</span>" +
       '<span class="hm-nm">' + MUSCLES[m].name + "</span>" +
@@ -4986,8 +5766,11 @@ function homeRowHTML(m, B) {
     "</div>";
 }
 function homeRowsSorted(B) {
-  /* v5.2 — 부하율이 낮은(오늘 운동하기 좋은) 부위부터 */
-  return MKEYS.slice().sort((a, b) => (effPctOf(B, a) - effPctOf(B, b)) || (MKEYS.indexOf(a) - MKEYS.indexOf(b)));
+  /* v5.4 — 한 번도 수행하지 않은 부위(내전근·외전근·종아리 등)는 0%라도 상위 3개 자리를 차지하지 않게 뒤로 보낸다 */
+  const byPct = (a, b) => (effPctOf(B, a) - effPctOf(B, b)) || (MKEYS.indexOf(a) - MKEYS.indexOf(b));
+  const hist = MKEYS.filter(m => !!lastTrained(m)).sort(byPct);
+  const none = MKEYS.filter(m => !lastTrained(m)).sort(byPct);
+  return hist.concat(none);
 }
 let hmMoreOpen = false;
 function homeRowsHTML(B) {
@@ -5029,6 +5812,16 @@ function renderHome() {
   const rec = state.homeRec;
 
   $("#main").innerHTML = '<div class="fadein">' +
+
+    /* v5.4 1회 안내 — 재분류 · 편측 ×2 · 어시스트 계산 */
+    (state.v54Notice ? "" :
+      '<section class="sec" style="margin-top:8px"><div class="v54-note">' +
+        '<button class="x" data-act="v54noticeclose" aria-label="안내 닫기">' + IC.close + "</button>" +
+        '<div class="t">' + IC.info + " v5.4 계산이 이렇게 바뀌었어요</div>" +
+        '<ul><li>힙 어브덕션은 <b>외전근</b>으로 나눠 셈해요 (이번 주 둔근 세트 수가 조금 줄 수 있어요)</li>' +
+          '<li>편측 종목 볼륨은 <b>한쪽당 ×2</b> — 과거 볼륨 그래프가 올라가요</li>' +
+          '<li>어시스트 종목은 <b>체중 − 보조무게</b>로 볼륨을 계산해요</li></ul>' +
+      "</div></section>") +
 
     /* 1. 실시간 부하율 인체모형 + 부위 통합 행 */
     '<section class="sec" style="margin-top:8px">' +
@@ -5146,9 +5939,10 @@ function setsSummaryLine(ex, sets) {
   if (time) return sets.length + "세트 · " + fmtSec(+f.r || 0);
   const w = +f.w || 0, r = +f.r || 0;
   const same = sets.every(s => (+s.w || 0) === w && (+s.r || 0) === r);
-  if (!w) return sets.length + "세트 · " + r + "회";
-  if (same) return sets.length + "세트 · " + fmtKg(w) + "kg×" + r;
-  return sets.slice(0, 3).map(s => fmtKg(+s.w || 0) + "×" + (+s.r || 0)).join(" · ") + (sets.length > 3 ? " 외 " + (sets.length - 3) : "");
+  const uni = ex && ex.unilateral ? " (한쪽당)" : "";
+  if (!w) return sets.length + "세트 · " + r + "회" + uni;
+  if (same) return sets.length + "세트 · " + fmtKg(w) + "kg×" + r + uni;
+  return sets.slice(0, 3).map(s => fmtKg(+s.w || 0) + "×" + (+s.r || 0)).join(" · ") + (sets.length > 3 ? " 외 " + (sets.length - 3) : "") + uni;
 }
 
 /* ---------- 후보 고르기 ---------- */
@@ -5182,6 +5976,9 @@ function hpRanked(m, B) {
     let s = 0;
     /* 수행 이력은 어떤 조합보다 우선 (낯선 종목 최소화) */
     if (performedWithin(e.id)) s += 120;
+    /* v5.4 — 복합(다관절) 종목을 먼저 배치 (고립은 뒤) */
+    if (e.mechanic === "compound") s += 16;
+    if (e.level === "expert") s -= 6;
     if (favOf(e.id)) s += 26;
     if (performedWithin(e.id, 21)) s += 6;
     if (e.type === "머신" || e.type === "케이블" || e.type === "스미스머신") s += 7;
@@ -5298,7 +6095,7 @@ function hpReason(targets, nStrength, goal, budget) {
 }
 
 /* ---------- 루틴 짜기 ---------- */
-const HP_LOWER = ["glutes", "quads", "hamstrings"];
+const HP_LOWER = ["glutes", "quads", "hamstrings", "adductors", "abductors", "calves"];
 /* 남은 세트 예산을 종목 수만큼 2~4세트로 나누고 남는 세트는 앞 종목부터 +1 */
 function hpDistributeSets(total, n) {
   n = Math.max(0, n | 0);
@@ -5691,15 +6488,20 @@ function sessionStats() {
         if (r > 0) { sets++; if (x.done) done++; timeSec += r; }
         return;
       }
-      if (w > 0 && r > 0) { vol += w * r; sets++; if (x.done) done++; }
+      if (w > 0 && r > 0) { vol += setVolumeOf(ex, x); sets++; if (x.done) done++; }
       else if (w <= 0 && r > 0) { sets++; if (x.done) done++; }
     });
   });
   const total = s.entries.reduce((a, en) => a + (isCardioEntry(en) ? 0 : (en.sets || []).length), 0);
   const measured = Math.max(0, Math.round(sessionElapsedMs(s) / 60000));
   const est = estimatedMinutes(done || sets, cardioMin);
-  const mins = (+s.durationMin > 0) ? Math.round(+s.durationMin)
-             : (measured >= 2 ? measured : Math.max(measured, est));
+  /* v5.4 — 입력한 총 시간·유산소·세트를 하한으로 삼는다.
+     타이머가 조금 돈 것만으로(경과 2분~) 입력 데이터를 버리고 경과를 총시간으로 쓰던 버그 수정 */
+  const mins = Math.max(
+    (+s.durationMin > 0) ? Math.round(+s.durationMin) : 0,
+    measured,
+    est
+  );
   /* 근력 · 유산소 · 스트레칭을 한 함수(공통)로 나눈다 — 기록·분석과 같은 숫자 */
   const split = sessionTimeSplit({ mins }, s);
   const strengthMin = split.strength;
@@ -5745,23 +6547,32 @@ function roundIndex(en) {
   return list.indexOf(en) + 1;
 }
 
-/* ---------- 세트 행 ---------- */
+/* ---------- 세트 행 (v5.4 — track 별 입력칸 + 편측 “한쪽” 배지) ---------- */
+function setInput(exId, i, field, val, unit, mode) {
+  const attr = mode === "int" ? ' inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="4"'
+    : ' inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6"';
+  return '<div class="fi"><input type="text"' + attr + ' value="' + (val || "") + '" placeholder="0" data-f="' + field +
+    '" data-ex="' + exId + '" data-i="' + i + '"><span class="u">' + unit + "</span></div>";
+}
 function setRow(en, i, planMode) {
   const ex = EX_BY_ID[en.exId];
   const s = en.sets[i];
   const time = isTimeExercise(ex) || !!s.sec;
+  const track = ex ? ex.track : "weight";
   const tot = time ? Math.max(0, Math.round(+s.r || 0)) : 0;
   const mm = tot > 0 ? Math.floor(tot / 60) : "";
   const ss = tot > 0 ? (tot % 60) : "";
   const pair = (u, val, unit) => '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="next"' +
     (u === "min" ? ' max="400" min="0" maxlength="3"' : ' maxlength="4"') +
     ' value="' + val + '" placeholder="0" data-f="r" data-u="' + u + '" data-old="' + tot + '" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">' + unit + "</span></div>";
+  let fields;
+  if (time) fields = pair("min", mm, "분") + pair("sec", ss, "초");
+  else if (track === "assist") fields = setInput(en.exId, i, "w", s.w, "보조", "dec") + setInput(en.exId, i, "r", s.r, "회", "int");
+  else if (track === "body") fields = setInput(en.exId, i, "r", s.r, "회", "int");
+  else fields = setInput(en.exId, i, "w", s.w, "kg", "dec") + setInput(en.exId, i, "r", s.r, "회", "int");
   return '<div class="sr' + (time ? " time" : "") + (planMode ? " planmode" : "") + (s.done ? " done" : "") + '">' +
     '<button class="idx" data-act="copyset" data-uid="' + en.uid + '" data-i="' + i + '" aria-label="' + (i + 1) + '세트 값을 다음 세트로 복사">' + (i + 1) + "</button>" +
-    (time
-      ? pair("min", mm, "분") + pair("sec", ss, "초")
-      : '<div class="fi"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="6" value="' + (s.w || "") + '" placeholder="0" data-f="w" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">kg</span></div>' +
-        '<div class="fi"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="4" value="' + (s.r || "") + '" placeholder="0" data-f="r" data-ex="' + en.exId + '" data-i="' + i + '"><span class="u">회</span></div>') +
+    fields +
     '<button class="del-set" data-act="delset" data-uid="' + en.uid + '" data-i="' + i + '" aria-label="' + (i + 1) + '세트 삭제">' + IC.close + "</button>" +
     (planMode ? "" : '<button class="ck" data-act="setdone" data-uid="' + en.uid + '" data-i="' + i + '" aria-label="세트 완료">' + IC.check + "</button>") +
     "</div>";
@@ -5769,11 +6580,18 @@ function setRow(en, i, planMode) {
 function setsBlock(en, planMode) {
   const ex = EX_BY_ID[en.exId];
   const time = isTimeExercise(ex);
-  return '<div class="sets' + (planMode ? " planmode" : "") + '">' +
-    '<div class="sh"><i>세트</i>' + (time ? "<i>분</i><i>초</i>" : "<i>무게</i><i>횟수</i>") + '<i class="blank"></i>' + (planMode ? "<i></i>" : "<i>완료</i>") + "</div>" +
+  const track = ex ? ex.track : "weight";
+  let head;
+  if (time) head = "<i>분</i><i>초</i>";
+  else if (track === "assist") head = '<i>보조</i><i>횟수</i>';
+  else if (track === "body") head = '<i>횟수</i>';
+  else head = '<i>무게</i><i>횟수</i>';
+  return '<div class="sets' + (planMode ? " planmode" : "") + (track === "body" || track === "assist" ? " t-" + track : "") + '">' +
+    '<div class="sh"><i>세트</i>' + head + '<i class="blank"></i>' + (planMode ? "<i></i>" : "<i>완료</i>") + "</div>" +
     (en.sets || []).map((s, i) => setRow(en, i, planMode)).join("") +
     '<button class="add-set" data-act="addset" data-uid="' + en.uid + '">' + IC.plus + " 세트 추가</button>" +
-    '<div class="tiny copy-hint">세트 번호를 탭하면 그 값이 다음 세트로 복사돼요</div>' +
+    '<div class="tiny copy-hint">세트 번호를 탭하면 그 값이 다음 세트로 복사돼요' +
+      (track === "assist" ? " · 어시스트는 보조무게를 빼고 볼륨을 계산해요" : (ex && ex.unilateral && !time ? " · 볼륨은 한쪽당 ×2로 계산해요" : "")) + "</div>" +
     "</div>";
 }
 
@@ -5790,7 +6608,7 @@ function exCard(en, idx, total) {
     ? (best && best.r ? Math.round(best.r) + "초" : "기록 없음")
     : (bestW ? fmtKg(bestW.w) + "kg × " + bestW.r : "기록 없음");
   const doneSets = en.sets.filter(s => s.done || s.t);
-  const vol = time ? 0 : doneSets.reduce((a, s) => a + (+s.w || 0) * (+s.r || 0), 0);
+  const vol = time ? 0 : doneSets.reduce((a, s) => a + setVolumeOf(ex, s), 0);
   const timeSec = time ? doneSets.reduce((a, s) => a + (+s.r || 0), 0) : 0;
   const done = en.sets.filter(s => s.done).length;
   const last = lastSetText(ex.id);
@@ -5798,7 +6616,7 @@ function exCard(en, idx, total) {
   const chip = ex.stretch ? null : challengeLabel(prog);
   return '<div class="ex-card" data-card="' + en.exId + '" data-uid="' + en.uid + '" data-ex="' + en.exId + '">' +
     '<div class="ex-h">' +
-      '<div class="names"><div class="n">' + ex.name + "</div>" +
+      '<div class="names"><div class="n">' + ex.name + (ex.unilateral && !time ? ' <span class="uni">한쪽</span>' : "") + "</div>" +
         '<div class="m"><span class="pill" style="height:20px;font-size:10px;padding:0 7px">' + ex.cat + "</span>" +
         "<span>" + ex.type + "</span>" +
         (ex.prim || []).filter(m => MUSCLES[m].name !== ex.cat).map(m => "<span>·</span><span>" + MUSCLES[m].name + "</span>").join("") +
@@ -5829,7 +6647,8 @@ function exCard(en, idx, total) {
     '<div class="ex-foot"><span>완료 <b class="num" data-fdone="' + en.exId + '">' + done + "/" + en.sets.length + "</b>세트</span>" +
       (time
         ? '<span>시간 합계 <b class="num" data-ftime="' + en.exId + '">' + fmtSec(timeSec) + "</b></span>"
-        : '<span>볼륨 <b class="num" data-fvol="' + en.exId + '">' + fmtNum(vol) + "kg</b></span>") +
+        : '<span>볼륨 <b class="num" data-fvol="' + en.exId + '">' + fmtNum(vol) + "kg</b>" +
+          (ex.track === "assist" ? ' <span class="tiny">체중−보조</span>' : (ex.unilateral ? ' <span class="tiny">한쪽×2</span>' : "")) + "</span>") +
     "</div>" +
     "</div>";
 }
@@ -5844,6 +6663,8 @@ function zeroWeightSuspects() {
     const ex = EX_BY_ID[en.exId];
     if (!ex || isCardioEntry(en)) return;
     if (isTimeExercise(ex) || ex.unit === "body") return;
+    /* v5.4 — 어시스트(보조무게)·맨몸(track:body)·시간 종목은 0kg이 정상이라 확인하지 않는다 */
+    if (ex.track === "assist" || ex.track === "body" || ex.track === "time") return;
     const sets = (en.sets || []).filter(x => (x.done || x.t) && (+x.w > 0 || +x.r > 0));
     if (!sets.length) return;
     if (sets.some(x => +x.w > 0)) return;      /* 한 세트라도 무게가 있으면 통과(워밍업 0kg 허용) */
@@ -6272,6 +7093,103 @@ function splitRowHTML(sp) {
     ' <b class="num">' + Math.round(+sp[k] || 0) + "</b>분</span>").join("") +
     '<button class="sp-edit" data-act="sessionmeta">시간 수정</button>';
 }
+/* =========================================================
+   v5.4 — 사후 기록용 ‘모두 완료’ (근력 / 스트레칭 / 유산소 3종 토글)
+   · 값이 있는 세트/입력된 유산소만 완료 처리 · 휴식 타이머는 발동하지 않는다
+   ========================================================= */
+let allDoneSel = { strength: true, stretch: true, cardio: true };
+function allDoneTargets() {
+  const s = state.session;
+  const out = { strength: 0, stretch: 0, cardio: 0 };
+  if (!s) return out;
+  (s.entries || []).forEach(en => {
+    const ex = EX_BY_ID[en.exId];
+    if (!ex) return;
+    if (isCardioEntry(en)) {
+      if (+(((en.cardio) || {}).minutes) > 0 && !en.cdDone) out.cardio++;
+      return;
+    }
+    const pending = (en.sets || []).filter(x => !x.done && ((+x.w > 0) || (+x.r > 0)));
+    if (ex.stretch) out.stretch += pending.length;
+    else out.strength += pending.length;
+  });
+  return out;
+}
+const ALLDONE_KIND = [
+  { k: "strength", label: "근력", ico: "\uD83C\uDFCB" },
+  { k: "stretch", label: "스트레칭", ico: "\uD83E\uDDD8" },
+  { k: "cardio", label: "유산소", ico: "\uD83C\uDFC3" }
+];
+function renderAllDoneSheet(t) {
+  t = t || allDoneTargets();
+  const toggles = ALLDONE_KIND.map(x =>
+    '<button class="' + (allDoneSel[x.k] ? "on" : "") + '" data-act="alldonekind" data-v="' + x.k + '"' +
+      (t[x.k] ? "" : " disabled") + ' aria-pressed="' + (allDoneSel[x.k] ? "true" : "false") + '">' +
+      '<span>' + x.ico + " " + x.label + '</span><span class="n">' + (t[x.k] ? t[x.k] + "개 남음" : "없음") + "</span></button>").join("");
+  const total = ALLDONE_KIND.reduce((a, x) => a + (allDoneSel[x.k] ? t[x.k] : 0), 0);
+  openSheet({
+    kind: "alldone",
+    head: '<div><div class="t">모두 완료로 표시</div><div class="s">사후에 적은 운동도 한 번에 완료 처리해요</div></div>' +
+      '<button class="icon-btn" style="margin-left:auto" data-act="closesheet">' + IC.close + "</button>",
+    body: '<div class="verdict" style="margin-top:6px">' + IC.check +
+        "<div>완료할 종류를 고르세요(여러 개 가능). <b>값이 있는 세트와 분을 넣은 유산소만</b> 완료되고, 빈 세트는 그대로 둬요.</div></div>" +
+      '<div class="adone-list">' + toggles + "</div>" +
+      '<div class="tiny" style="margin-top:12px;line-height:1.55">휴식 타이머는 시작하지 않아요. 잘못 넣었으면 아래 <b>실행취소</b>로 한 번에 되돌릴 수 있어요.</div>',
+    foot: '<button class="btn ghost" style="flex:0 0 92px" data-act="alldonecancel">취소</button>' +
+      '<button class="btn primary" style="flex:1" data-act="alldoneapply"' + (total ? "" : " disabled") + '>' + total + "개 완료로 표시</button>"
+  });
+}
+function openAllDoneSheet() {
+  const s = state.session;
+  if (!s || s.phase === "plan") { toast("운동을 시작한 뒤에 쓸 수 있어요"); return; }
+  const t = allDoneTargets();
+  if (!(t.strength + t.stretch + t.cardio)) { toast("완료할 세트가 없어요"); return; }
+  allDoneSel = { strength: t.strength > 0, stretch: t.stretch > 0, cardio: t.cardio > 0 };
+  haptic(8);
+  renderAllDoneSheet(t);
+}
+function applyAllDone() {
+  const s = state.session;
+  if (!s) return;
+  const backup = JSON.parse(JSON.stringify(s.entries));
+  let n = 0, skipped = 0;
+  (s.entries || []).forEach(en => {
+    const ex = EX_BY_ID[en.exId];
+    if (!ex) return;
+    if (isCardioEntry(en)) {
+      if (allDoneSel.cardio && +(((en.cardio) || {}).minutes) > 0 && !en.cdDone) { en.cdDone = true; n++; }
+      return;
+    }
+    const want = ex.stretch ? allDoneSel.stretch : allDoneSel.strength;
+    if (!want) return;
+    (en.sets || []).forEach(x => {
+      if (x.done) return;
+      if ((+x.w > 0) || (+x.r > 0)) { x.done = true; x.t = true; n++; } else skipped++;
+    });
+  });
+  if (!n) { closeSheet(); toast("값이 있는 세트가 없어요"); return; }
+  /* 휴식 타이머는 시작하지 않고, 돌고 있던 타이머만 멈춘다 */
+  if (typeof stopRest === "function") stopRest(true);
+  if (state.session) state.session.active = (activeSessionEntry() || {}).uid || state.session.active;
+  saveState(true);
+  closeSheet();
+  render();
+  haptic(14);
+  toast(n + "개를 완료로 표시했어요" + (skipped ? " · 빈 세트 " + skipped + "개는 그대로" : ""), 3200);
+  pushUndo("모두 완료를 되돌렸어요", () => {
+    if (!state.session) return;
+    const cur = state.session.entries || [];
+    backup.forEach(b => {
+      const hit = cur.filter(x => x.uid === b.uid)[0];
+      if (!hit) return;
+      hit.sets = b.sets; hit.cdDone = b.cdDone;
+    });
+    saveState(true);
+    render();
+    toast("모두 완료를 되돌렸어요");
+  });
+}
+
 function renderActive() {
   const s = state.session;
   const st = sessionStats();
@@ -6293,6 +7211,7 @@ function renderActive() {
         '<button class="sb" data-act="sessionmeta"><span class="k">운동 날짜</span><b class="v num">' + dLabel + "</b></button>" +
         '<button class="sb" data-act="sessionmeta"><span class="k">총 운동시간</span><b class="v num">' + (+s.durationMin > 0 ? s.durationMin + "분 · 직접" : (st.mins > 0 ? st.mins + "분" : "자동")) + "</b></button>" +
         '<button class="sb-add" data-act="openpicker" aria-label="종목 추가">' + IC.plus + "<span>추가</span></button>" +
+        '<button class="sb-all" data-act="alldoneask" aria-label="모두 완료로 표시">' + IC.check + "</button>" +
       "</div>" +
       (waiting ? '<div class="tiny" style="margin:8px 4px 0;display:flex;align-items:center;gap:5px">' + IC.play + "<span>를 누르면 경과가 시작돼요 · 지금은 0:00 대기 중</span></div>" : "") +
       '<div class="rest-row">' +
@@ -6403,6 +7322,7 @@ function updateElapsedDom() {
 function focusCard(uidOrEx, flash, soft) {
   if (!uidOrEx) return;
   const el = document.querySelector('.ex-card[data-uid="' + uidOrEx + '"]') ||
+             document.querySelector('.prow[data-prow="' + uidOrEx + '"]') ||
              document.querySelector('.ex-card[data-card="' + uidOrEx + '"]') ||
              document.querySelector('.ex-card[data-ex="' + uidOrEx + '"]');
   if (!el) return;
@@ -6573,7 +7493,7 @@ let pickReplaceUid = null;
 let pickRecordId = null;
 function openPicker(catDefault, replaceUid, opts) {
   opts = opts || {};
-  pickSel = new Set();
+  pickSel = new Set(Array.isArray(opts.sel) ? opts.sel : []);
   pickReplaceUid = replaceUid || null;
   pickRecordId = null;
   fifo.pick = fifo.pick || { scope: "전체", kind: "전체", part: "전체", tool: "전체" };
@@ -6595,7 +7515,11 @@ function openPicker(catDefault, replaceUid, opts) {
         '<button class="btn primary" style="flex:1" data-act="pickapply" id="pickApply" disabled>선택한 0개 추가</button>',
     onMount: () => {
       const q = $("#pickQ");
-      if (q) q.addEventListener("input", () => refreshPickList(q.value));
+      if (q) {
+        if (opts.q) q.value = opts.q;
+        q.addEventListener("input", () => refreshPickList(q.value));
+      }
+      if (opts.q || (opts.sel && opts.sel.length)) refreshPickList(opts.q || (q ? q.value : ""));
       pickFootLabel();
     },
     onClose: typeof opts.onClose === "function" ? opts.onClose : null
@@ -6692,7 +7616,7 @@ function replaceRecordEntry(exId) {
     };
   }
   recordReplaceEi = null;
-  syncRecordKcal();
+  recalcRecordDerived(r);
   closeSheet();
   renderRecordSheetWithSavedScroll();
   toast(ex.name + "으로 교체했어요 · 세트 기록은 그대로예요");
@@ -6710,7 +7634,7 @@ function addEntryToRecordDraft(exId) {
     const base = topSetOf((lastEntryOf(exId) || { en: { sets: [] } }).en.sets || []) || { w: 0, r: isTimeExercise(ex) ? 30 : 12 };
     recordDraft.entries.push({ exId, sets: [{ w: +base.w || 0, r: +base.r || 12, rir: 2, done: true, ...(isTimeExercise(ex) ? { sec: true } : {}) }] });
   }
-  syncRecordKcal();
+  recalcRecordDerived(recordDraft);
   renderRecordSheet();
   toast(ex.name + " 종목을 기록에 추가했어요 · 저장을 눌러 반영하세요");
 }
@@ -6993,11 +7917,67 @@ function copySet(uid, i) {
 let recordDraft = null, recordDraftId = null;
 let recordOrigKcal = 0, recordOrigCardio = 0;
 /* ---------- 기록의 근력·유산소·스트레칭 분할 (v5.2) ---------- */
-function recordSplitLineHTML(r) {
+function recordSplitLineHTML(r, editable) {
   const sp = recordTimeSplit(r);
+  if (!editable) {
+    return '<span class="sp strength">근력 <b class="num">' + sp.strength + '</b>분</span>' +
+      '<span class="sp cardio">유산소 <b class="num">' + sp.cardio + '</b>분</span>' +
+      '<span class="sp stretch">스트레칭 <b class="num">' + sp.stretch + "</b>분</span>";
+  }
+  /* v5.4 — 유산소·스트레칭은 작은 칩을 탭해 직접 분을 고칠 수 있다(근력은 총 시간에서 자동 배정) */
   return '<span class="sp strength">근력 <b class="num">' + sp.strength + '</b>분</span>' +
-    '<span class="sp cardio">유산소 <b class="num">' + sp.cardio + '</b>분</span>' +
-    '<span class="sp stretch">스트레칭 <b class="num">' + sp.stretch + '</b>분</span>';
+    '<button class="tchip" data-act="rectimedlg" data-k="cardio" aria-label="유산소 시간 직접 수정">유산소 <b class="num">' + sp.cardio + "</b>분" + IC.pencil + "</button>" +
+    '<button class="tchip" data-act="rectimedlg" data-k="stretch" aria-label="스트레칭 시간 직접 수정">스트레칭 <b class="num">' + sp.stretch + "</b>분" + IC.pencil + "</button>";
+}
+/* 유산소·스트레칭 시간 직접 수정 시트 */
+function openRecordTimeEdit(k) {
+  if (!recordDraft) return;
+  const sp = recordTimeSplit(recordDraft);
+  const label = k === "stretch" ? "스트레칭" : "유산소";
+  const val = k === "stretch" ? sp.stretch : sp.cardio;
+  const setsMin = k === "stretch" ? Math.round(recordStretchMin(recordDraft)) : Math.round(recordCardioMin(recordDraft));
+  rememberRecordSheetScroll();
+  openSheet({
+    kind: "rectime",
+    head: '<div><div class="t">' + label + ' 시간 수정</div><div class="s">총 ' + (+recordDraft.duration || 0) + '분 · 근력은 남는 시간으로 자동 배정</div></div>' +
+      '<button class="icon-btn" style="margin-left:auto" data-act="rectimeclose">' + IC.close + "</button>",
+    body: '<div class="rec-field"><span class="k">' + label + ' 시간(분)</span><input type="number" inputmode="numeric" id="recTimeVal" value="' + val + '"></div>' +
+      '<div class="chips" style="padding-top:8px">' + [0, 5, 10, 20, 30, 40].map(v =>
+        '<button class="chip" data-act="rectimequick" data-v="' + v + '">' + v + "분</button>").join("") + "</div>" +
+      '<div class="tiny" style="margin-top:10px;line-height:1.55">' +
+        (setsMin > 0 ? label + " 세트 기록은 " + setsMin + "분이에요. 입력한 값이 칩·기록·소모 kcal에 바로 반영되고, 세트를 다시 고치면 세트 기록이 우선해요."
+          : "기록에 " + label + " 세트가 없어 직접 넣은 시간으로 저장해요.") + "</div>",
+    foot: '<button class="btn ghost" style="flex:0 0 92px" data-act="rectimeclose">취소</button>' +
+      '<button class="btn primary" style="flex:1" data-act="rectimesave" data-k="' + k + '">저장</button>'
+  });
+}
+function saveRecordTimeEdit(k, forceVal) {
+  if (!recordDraft) return;
+  const el = $("#recTimeVal");
+  const raw = forceVal !== undefined ? forceVal : (el ? el.value : "");
+  const v = Math.max(0, Math.min(TIME_MIN_MAX, Math.round(+raw || 0)));
+  recordDraft.splitMin = recordDraft.splitMin || {};
+  recordDraft.splitMin.manual = recordDraft.splitMin.manual || {};
+  if (k === "cardio") {
+    /* 유산소 회차가 하나면 그 회차 시간을 직접 고쳐 기록끼리 어긋나지 않게 한다 */
+    const cs = (recordDraft.entries || []).filter(en => en.cardio && +en.cardio.minutes > 0);
+    if (cs.length === 1) {
+      cs[0].cardio.minutes = v;
+      cs[0].cardio.kcalEdited = false;
+      cs[0].cardio.kcal = cardioKcal(EX_BY_ID[cs[0].exId], cs[0].cardio);
+      delete recordDraft.splitMin.manual.cardio;
+    } else {
+      recordDraft.splitMin.manual.cardio = true;
+    }
+  } else {
+    recordDraft.splitMin.manual[k] = true;
+  }
+  recordDraft.splitMin[k] = v;
+  recalcRecordDerived(recordDraft);
+  closeSheet();
+  renderRecordSheetWithSavedScroll();
+  const sp = recordTimeSplit(recordDraft);
+  toast((k === "stretch" ? "스트레칭" : "유산소") + " " + v + "분으로 맞췄어요 · 근력 " + sp.strength + "분 · " + fmtNum(recordDraft.kcal) + "kcal", 3000);
 }
 /* 총 시간을 다시 넣으면 근력 = 총 − 유산소 − 스트레칭으로 다시 계산 */
 function recordSplitFromTotal(r) {
@@ -7018,7 +7998,7 @@ function recordSplitFromStrength(r, v) {
 /* 화면의 숫자만 제자리에서 갱신 (입력 중인 칸은 건드리지 않는다) */
 function paintRecordSplit(r) {
   const line = $("#recSplitLine");
-  if (line) line.innerHTML = recordSplitLineHTML(r);
+  if (line) line.innerHTML = recordSplitLineHTML(r, true);
   const stEl = document.querySelector('input[data-rf="strength"]');
   const sp = recordTimeSplit(r);
   if (stEl && document.activeElement !== stEl && +stEl.value !== sp.strength) stEl.value = sp.strength;
@@ -7028,6 +8008,13 @@ function paintRecordSplit(r) {
   if (sum) sum.textContent = (+r.duration || 0) + "분";
   const kEl = $("#recKcal");
   if (kEl) kEl.textContent = fmtNum(r.kcal) + "kcal";
+}
+/* 세트·유산소·시간 칸을 고친 뒤 분할·칩·kcal을 한 번에 다시 계산 */
+function recalcAndPaintRecord(clearStretchManual) {
+  if (!recordDraft) return;
+  if (clearStretchManual && recordDraft.splitMin && recordDraft.splitMin.manual) delete recordDraft.splitMin.manual.stretch;
+  recalcRecordDerived(recordDraft);
+  paintRecordSplit(recordDraft);
 }
 function escHtml(s) {
   return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -7045,6 +8032,8 @@ function openRecord(recId) {
   const d = new Date(recordDraft.at);
   recordDraft.__date = isNaN(d.getTime()) ? ymd(appNow()) : ymd(d);
   recordDraft.__time = isNaN(d.getTime()) ? "12:00" : pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  /* v5.4 — 저장된 소모 kcal이 없으면(옛 기록·0) 시간 분할·볼륨으로 한 번 채워 칩과 숫자를 맞춘다 */
+  if (!(+recordDraft.kcal > 0)) recalcRecordDerived(recordDraft);
   renderRecordSheet();
 }
 /* 유산소 kcal을 고치면 기록의 '소모'도 같은 폭으로 다시 계산해 내역과 총계를 맞춘다 */
@@ -7125,7 +8114,7 @@ function renderRecordSheet(keepScroll) {
         '<div class="rec-field"><span class="k">제목</span><input type="text" data-rf="title" value="' + escHtml(r.title) + '" maxlength="40"></div>' +
         '<div class="rec-field"><span class="k">총 시간(분)</span><input type="number" inputmode="numeric" data-rf="duration" value="' + (+r.duration || 0) + '"></div>' +
         '<div class="rec-field"><span class="k">근력 시간(분)</span><input type="number" inputmode="numeric" data-rf="strength" value="' + recordTimeSplit(r).strength + '"></div>' +
-        '<div class="split-row num" id="recSplitLine">' + recordSplitLineHTML(r) + "</div>" +
+        '<div class="split-row num" id="recSplitLine">' + recordSplitLineHTML(r, true) + "</div>" +
         '<div class="rec-field"><span class="k">난이도</span><div class="seg" id="recFeel">' + feel + "</div></div>" +
       "</div>" +
       '<div class="sec" style="margin-top:14px"><div class="sec-h" style="padding-left:0"><div class="sec-t" style="font-size:13px">종목 · 세트</div>' +
@@ -7154,7 +8143,7 @@ function saveRecordDraft() {
   r.__date = date;
   r.__time = time;
   r.at = isoOf(dt);
-  syncRecordKcal();
+  recalcRecordDerived(r);
   const o = normalizeRecord(r);
   if (!o) { toast("저장할 수 없는 기록이에요"); return; }
   const idx = state.records.findIndex(x => x.id === recordDraftId);
@@ -7397,6 +8386,19 @@ function startRest(sec) { startRestFlow(sec); }
 function stopRest(silent) { stopRestFlow(silent); }
 function adjustRest(d) { adjustRestFlow(d); }
 function paintRest() { paintRestText(); }
+/* v5.4 — 종목별 기본 휴식: entry.restSec(직접 고른 값) → EX.restSec → 내 기본값(state.restSec)
+   스트레칭·유산소는 0초(타이머 없음) */
+function restSecForEx(ex, en) {
+  if (en && isFinite(+en.restSec) && +en.restSec > 0) return +en.restSec;
+  if (ex && isFinite(+ex.restSec)) return +ex.restSec;
+  return +state.restSec || 90;
+}
+function startRestForEntry(en) {
+  const ex = en ? EX_BY_ID[en.exId] : null;
+  const sec = restSecForEx(ex, en);
+  if (!(sec > 0)) { if (restActive()) stopRestFlow(true); return; }
+  startRestFlow(sec);
+}
 function restTick() {
   if (!rest.endsAt) { clearInterval(rest.iv); rest.iv = null; return; }
   rest.left = restLeftSec();
@@ -7611,7 +8613,7 @@ function flowCompleteSet() {
       if (canAutoJump()) setTimeout(() => focusCard(nxt.uid, true, true), 260);
     }
   }
-  startRestFlow(state.restSec || 90);
+  startRestForEntry(en);
   haptic(12);
   toast(allDone ? "이 종목 완료" + (nextName ? " — 다음은 " + nextName : "") : (i + 1) + "세트 완료 · 휴식 시작", 2400);
 }
@@ -7805,7 +8807,7 @@ function weekReportHTML(W) {
   const radar = radarSVG([{ values: sh.share, color: cv("--accent"), fill: "color-mix(in srgb, var(--accent) 18%, transparent)" }]);
   const rows = MKEYS.map(m => {
     const sets = W.byMuscle[m] ? W.byMuscle[m].sets : 0;
-    const target = WEEK_TARGET[m];
+    const target = +WEEK_TARGET[m] || 10;   // v5.4 — 새 부위까지 12줄, 값이 없으면 안전하게 10
     const pct = clamp(sets / target * 100, 0, 100);
     const over = sets > target;
     return '<div class="prog-row"><div class="lb">' + MUSCLES[m].short + "</div>" +
@@ -8364,7 +9366,7 @@ function openGuide(exId) {
   const edited = !!state.notes[exId];
   openSheet({
     kind: "guide",
-    head: '<div><div class="t">' + ex.name + '</div><div class="s">' + (ex.en || "") + " · " + ex.cat + " · " + ex.type + " · " + ex.style + "</div></div>" +
+    head: '<div><div class="t">' + ex.name + '</div><div class="s">' + (ex.en || "") + " · " + ex.cat + " · " + ex.type + (ex.style && ex.style !== ex.type ? " · " + ex.style : "") + "</div></div>" +
       '<button class="icon-btn" style="margin-left:auto" data-act="closesheet">' + IC.close + "</button>",
     body: '<div style="display:flex;align-items:center;gap:8px;margin:2px 0 2px">' +
         (ex.prim || []).map(m => '<span class="pill green">주동근 ' + MUSCLES[m].name + "</span>").join("") +
@@ -9461,7 +10463,7 @@ function openSettings(keepScroll) {
         '<div class="tiny" style="margin-top:8px;line-height:1.5">기록 비우기: 운동 기록·근육통·자세 메모·내 루틴을 지우고 프로필과 인바디는 남겨요.<br>더미 샘플: 모든 데이터를 예시 데이터로 되돌려요.</div>' +
       "</div>" +
       '<div class="sec"><div class="sec-h" style="padding-left:0"><div class="sec-t" style="font-size:13px">앱 정보</div></div>' +
-        '<div class="tiny" style="line-height:1.6">근력운동 트래커 v5 · 오늘 계획 빌더 + 회복 히트맵 + 기록 달력.<br>' +
+        '<div class="tiny" style="line-height:1.6">근력운동 트래커 v5.4 · 12부위 히트맵 + 오늘 계획 빌더 + 기록 달력.<br>' +
         "종목 " + EX.length + "개 (내가 추가 " + (state.customEx || []).length + "개) · 추천은 인바디 목표·최근 밸런스·부하율을 함께 봐요.<br>오운완 사진은 이 기기 브라우저(IndexedDB)에만 저장되고 백업 파일·공개 저장소에는 들어가지 않아요.</div></div>",    onMount: () => { const b = $("#sheetBody"); if (b && scroll) b.scrollTop = scroll; }
   });
 }
@@ -9529,9 +10531,12 @@ function openResetConfirm() {
   });
 }
 
-/* ---------- 새 종목 직접 추가 ---------- */
+/* ---------- 새 종목 직접 추가 (v5.4 — 확인 시트 · 카드 강조 · 피커 복귀) ---------- */
 let cexDraft = null;
-function openCustomEx() {
+let cexFrom = null;      // "pick" 이면 저장 후 피커로 돌아갈 수 있게
+let cexAdded = null;     // 방금 추가한 종목 id
+function openCustomEx(from) {
+  cexFrom = from || null;
   cexDraft = { name: "", en: "", prim: "chest", sec: [], type: "머신", timeSec: false, cue: "" };
   renderCustomEx();
 }
@@ -9539,7 +10544,7 @@ function renderCustomEx(keepScroll) {
   const d = cexDraft;
   if (!d) return;
   const scroll = keepScroll && $("#sheetBody") ? $("#sheetBody").scrollTop : 0;
-  const types = ["머신", "케이블", "덤벨", "바벨", "케틀벨", "맨몸", "폼롤러", "PVC", "유산소"];
+  const types = ["머신", "케이블", "스미스머신", "덤벨", "바벨", "케틀벨", "밴드", "맨몸", "폼롤러", "PVC", "유산소"];
   openSheet({
     kind: "customex",
     head: '<div><div class="t">새 종목 직접 추가</div><div class="s">내 헬스장에만 있는 기구도 기록할 수 있어요</div></div>' +
@@ -9583,17 +10588,66 @@ function saveCustomEx() {
   rebuildExIndex(state.customEx);
   saveState(true);
   const ex = EX_BY_ID[item.id];
-  closeSheet();
   cexDraft = null;
-  if (ex && state.session) {
-    ensureSession([ex], true);
-    if (state.tab !== "workout") go("workout"); else preserveScroll(() => render());
-    toast("'" + item.name + "' 종목을 추가했어요");
-  } else {
-    if (state.tab !== "guide") go("guide");
-    else render();
-    toast("'" + item.name + "' 종목을 추가했어요 — 검색에서 바로 담을 수 있어요");
-  }
+  if (!ex) { closeSheet(); return; }
+  cexAdded = ex.id;
+  showCustomExAdded(ex);
+}
+/* 저장 직후 — 시트를 닫지 않고 “추가됨” 확인 + 다음 행동 3가지를 제시 */
+function showCustomExAdded(ex) {
+  const trackLabel = ex.track === "assist" ? "보조무게 · 횟수" : ex.track === "body" ? "횟수만" : ex.track === "time" ? "분·초" : "무게 · 횟수";
+  openSheet({
+    kind: "cexadded",
+    head: '<div><div class="t">‘' + escHtml(ex.name) + "’ 추가됨</div><div class=\"s\">운동백과 " + EX.length + "종에 담겼어요</div></div>" +
+      '<button class="icon-btn" style="margin-left:auto" data-act="closesheet">' + IC.close + "</button>",
+    body: '<div class="card pad" style="box-shadow:none;background:var(--surface2)">' +
+        '<div class="kv"><span>부위</span><b>' + (ex.prim || []).map(m => MUSCLES[m].name).join(" · ") +
+          ((ex.sec || []).length ? " <span class=\"tiny\">+ 보조 " + ex.sec.map(m => MUSCLES[m].name).join("·") + "</span>" : "") + "</b></div>" +
+        '<div class="kv"><span>장비</span><b>' + ex.type + "</b></div>" +
+        '<div class="kv"><span>기록 방식</span><b>' + trackLabel + "</b></div>" +
+      "</div>" +
+      '<div class="tiny" style="margin-top:10px;line-height:1.55">자동 추천에는 최근 2개월 수행 이력이 쌓인 뒤에 들어가요. 지금 바로 운동에 담아도 돼요.</div>',
+    foot: (cexFrom === "pick" ? '<button class="btn ghost" style="flex:0 0 84px" data-act="cexbackpick">피커로</button>' : "") +
+      '<button class="btn ghost" style="flex:1" data-act="cexguide">백과에서 보기</button>' +
+      '<button class="btn primary" style="flex:1" data-act="cexaddnow">지금 운동에 담기</button>'
+  });
+}
+
+/* 추가한 종목을 지금 운동 맨 아래에 담고 그 카드로 이동·강조 */
+function cexAddToSessionNow() {
+  const ex = EX_BY_ID[cexAdded];
+  if (!ex) { closeSheet(); return; }
+  let created = null;
+  if (!state.session) { state.session = newSession([ex]); created = (state.session.entries || [])[0]; }
+  else created = addEntryToSession(ex);
+  saveState(true);
+  closeSheet();
+  if (state.tab !== "workout") go("workout"); else preserveScroll(() => render());
+  if (created) setTimeout(() => focusCard(created.uid, true), 240);
+  toast("'" + ex.name + "'을(를) " + (created ? "맨 아래에 담았어요" : "운동에 담았어요"));
+}
+/* 운동백과에서 새 종목 행으로 스크롤·강조 + 범위=커스텀 */
+function cexShowInGuide() {
+  const ex = EX_BY_ID[cexAdded];
+  if (!ex) return;
+  state.guideF = normalizeExFilter({ scope: "커스텀", kind: "전체", part: "전체", tool: "전체" });
+  state.guideQ = "";
+  saveState(true);
+  closeSheet();
+  go("guide");
+  setTimeout(() => {
+    const row = document.querySelector('.gitem[data-ex="' + ex.id + '"]');
+    if (!row) return;
+    try { row.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { row.scrollIntoView(); }
+    row.classList.add("flash");
+    setTimeout(() => row.classList.remove("flash"), 1800);
+    toast("‘범위 = 커스텀’에서 새 종목을 볼 수 있어요", 2600);
+  }, 300);
+}
+/* 확인 시트에서 “계속 추가” */
+function cexContinue() {
+  cexAdded = null;
+  openCustomEx(cexFrom);
 }
 
 /* ---------- 운동 완료 피드백 ---------- */
@@ -9635,7 +10689,7 @@ function openPRCelebrate(prs, rec) {
     foot: '<button class="btn primary block" data-act="gosession">기록에서 자세히 보기</button>'
   });
 }
-function openSaveSummary(rec, st, estimated, prs) {
+function openSaveSummary(rec, st, estimated, prs, timeNote) {
   const sh = recordShare(rec);
   const top = MKEYS.slice().sort((a, b) => (sh.share[b] || 0) - (sh.share[a] || 0)).slice(0, 3);
   openSheet({
@@ -9648,6 +10702,7 @@ function openSaveSummary(rec, st, estimated, prs) {
       "</div>" +
       '<div class="rc-badge num" style="margin-top:10px">' + recordBadgeText(rec) + "</div>" +
       '<div class="split-row num" style="justify-content:center;margin-top:8px">' + recordSplitLineHTML(rec) + "</div>" +
+      (timeNote ? '<div class="tiny" style="margin-top:8px;line-height:1.5">' + escHtml(timeNote) + "</div>" : "") +
       photoCTAHTML(ymd(new Date(rec.at))) +
       ((prs && prs.length) ? '<div class="pr-celebrate">' + '<div class="confetti"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +        '<div class="prc-head">🏆 개인 최고 기록 ' + prs.length + "종목!</div>" +
         prs.slice(0, 4).map(p => '<div class="kv"><span>' + p.ex.name + '</span><b class="num">' + (p.time ? fmtSec(p.best) : p.best.toFixed(1) + "kg") + "</b></div>").join("") +
@@ -9883,14 +10938,25 @@ function doSaveSession(feel) {
       return { exId: en.exId, sets: [], cardio: Object.assign({}, c, { kcal: cardioKcal(EX_BY_ID[en.exId], c) }) };
     }
     const timeEx = isTimeExercise(EX_BY_ID[en.exId]);
+    const exObj = EX_BY_ID[en.exId];
     const sets = (en.sets || []).filter(x => (x.done || x.t) && (+x.w > 0 || +x.r > 0))
-      .map(x => ({ w: +x.w || 0, r: (timeEx || x.sec) ? clampSecTotal(+x.r || 0) : (+x.r || 0), rir: x.rir === "" ? 0 : +x.rir || 0, done: true, ...(x.sec ? { sec: true } : {}) }));
+      .map(x => ({
+        w: +x.w || 0, r: (timeEx || x.sec) ? clampSecTotal(+x.r || 0) : (+x.r || 0), rir: x.rir === "" ? 0 : +x.rir || 0, done: true,
+        ...(x.sec ? { sec: true } : {}),
+        /* v5.4 — 어시스트는 그 시점 체중을 스냄샘해 (체중−보조) 볼륨을 계산 */
+        ...(exObj && exObj.track === "assist" ? { bw: latestWeight() } : {})
+      }));
     return sets.length ? { exId: en.exId, sets } : null;
   }).filter(Boolean);
   if (!entries.length) { toast("세트를 먼저 입력해주세요"); return; }
   const st = sessionStats();
   const timerRan = sessionElapsedMs(s) >= 120000;
   const estimated = !(+s.durationMin > 0) && !timerRan && st.mins > 0;
+  /* v5.4 — 입력한 유산소·스트레칭이 총 시간보다 많으면 한 줄 안내 */
+  let timeNote = "";
+  if (+s.durationMin > 0 && st.split.total > Math.round(+s.durationMin)) {
+    timeNote = "입력한 유산소 " + st.split.cardio + "분 · 스트레칭 " + st.split.stretch + "분이 총 시간보다 많아 총 " + st.split.total + "분으로 저장했어요";
+  }
   const prs = collectPRs(entries);
   const rec = { id: "r-" + Date.now(), at: sessionAtISO(), title: s.title, duration: Math.max(1, st.mins), kcal: st.kcal, entries };
   if (feel) rec.feel = feel;
@@ -9907,7 +10973,7 @@ function doSaveSession(feel) {
   stopRest();
   saveState(true);
   render();
-  openRoutineSavePrompt(rec, () => openSaveSummary(rec, st, estimated, prs));
+  openRoutineSavePrompt(rec, () => openSaveSummary(rec, st, estimated, prs, timeNote));
 }
 function updateSessionNumbers() {
   const st = sessionStats();
@@ -9962,6 +11028,7 @@ document.addEventListener("click", (e) => {
   switch (act) {
     case "go": go(el.dataset.tab); closeSheet(); break;
     /* v5.2 — 기본 화면 복귀 · 부위/루틴/프로그램 접기·더보기 */
+    case "v54noticeclose": state.v54Notice = true; saveState(true); preserveScroll(() => render()); break;
     case "homerecclose":
       state.homeRec = null; state.homeRecOpen = []; saveState(true); render();
       toast("추천을 닫았어요");
@@ -10053,7 +11120,7 @@ document.addEventListener("click", (e) => {
     case "favtoggle": {
       const on = toggleFav(ex);
       haptic(8);
-      toast(on ? "★ 즐겨찾기에 담았어요" : "즐겨찾기에서 뻐어요");
+      toast(on ? "★ 즐겨찾기에 담았어요" : "즐겨찾기에서 뺐어요");
       refreshAllLists();
       break;
     }
@@ -10163,14 +11230,20 @@ document.addEventListener("click", (e) => {
       break;
     case "resetconfirm": openResetConfirm(); break;
     case "resetdata":
+      stashPreviousState();
       state = defaultState();
       rebuildExIndex(state.customEx);
       state.theme = document.documentElement.dataset.theme || "auto";
       state.restSec = 90;
+      state.v54Notice = true;
       saveState(true);
       closeSheet();
       go("home");
       toast("더미 샘플로 되돌렸어요");
+      pushUndo("되돌리기 직전 상태로 돌아가기", () => {
+        if (restorePreviousState()) { state.tab = "home"; render(); toast("되돌리기 직전 상태로 돌아왔어요"); }
+        else toast("되돌릴 스냅샷이 없어요", 2600, "warn");
+      });
       break;
     case "clearconfirm": openClearConfirm(); break;
     case "cleardata":
@@ -10405,7 +11478,16 @@ document.addEventListener("click", (e) => {
     }
 
     /* 새 종목 직접 추가 */
-    case "customexopen": openCustomEx(); break;
+    case "customexopen": openCustomEx(sheetKind === "pick" ? "pick" : null); break;
+    case "cexaddnow": cexAddToSessionNow(); break;
+    case "cexguide": cexShowInGuide(); break;
+    case "cexmore": cexContinue(); break;
+    case "cexbackpick": {
+      const ex = EX_BY_ID[cexAdded];
+      closeSheet();
+      setTimeout(() => openPicker("전체", null, { q: ex ? ex.name : "", sel: ex ? [ex.id] : [] }), 60);
+      break;
+    }
     case "cexprim": {
       if (!cexDraft) break;
       const nameEl = $("#cexName"), enEl = $("#cexEn"), cueEl = $("#cexCue");
@@ -10611,7 +11693,7 @@ document.addEventListener("click", (e) => {
           const prev = best ? (isTimeExercise(exo) ? (+best.r || 0) : epley(+best.w || 0, +best.r || 0)) : 0;
           if (val > prev + 0.001) toast("🏆 개인 최고 기록! " + exo.name + " " + (isTimeExercise(exo) ? fmtSec(val) : (fmtKg(+s.w) + "kg × " + (+s.r) + "회")), 3400);
         }
-        startRest(state.restSec || 90);
+        startRestForEntry(en);
         if (en.sets.length && en.sets.every(x => x.done)) {
           const nxt = nextEntryAfter(en.uid);
           if (nxt) {
@@ -10665,12 +11747,14 @@ document.addEventListener("click", (e) => {
       if (!en) break;
       if ((en.sets || []).length <= 1) { toast("세트는 최소 1개는 남겨야 해요"); break; }
       en.sets.splice(si, 1);
+      recalcRecordDerived(recordDraft);
       renderRecordSheet(true);
       break;
     }
     case "recdelentry": {
       if (!recordDraft) break;
       recordDraft.entries.splice(+el.dataset.e, 1);
+      recalcRecordDerived(recordDraft);
       renderRecordSheet(true);
       break;
     }
@@ -10681,6 +11765,7 @@ document.addEventListener("click", (e) => {
       const last = (en.sets || [])[en.sets.length - 1];
       en.sets = en.sets || [];
       en.sets.push({ w: last ? last.w : 0, r: last ? last.r : 12, rir: last ? last.rir : 2, done: true, sec: !!(last && last.sec) });
+      recalcRecordDerived(recordDraft);
       renderRecordSheet(true);
       break;
     }
@@ -10761,6 +11846,28 @@ document.addEventListener("click", (e) => {
       else if (sheetKind === "settings" || !sheetKind) openSettings(true);
       break;
     case "savesession": openFeel(); break;
+    /* v5.4 — 모두 완료 (근력/스트레칭/유산소 3종 토글) */
+    case "alldoneask": openAllDoneSheet(); break;
+    case "alldonekind": {
+      const k = el.dataset.v;
+      if (["strength", "stretch", "cardio"].indexOf(k) < 0) break;
+      allDoneSel[k] = !allDoneSel[k];
+      haptic(6);
+      renderAllDoneSheet();
+      break;
+    }
+    case "alldoneapply": applyAllDone(); break;
+    case "alldonecancel": closeSheet(); break;
+    /* v5.4 — 기록 수정 시트 유산소·스트레칭 시간 칩 직접 수정 */
+    case "rectimedlg": openRecordTimeEdit(el.dataset.k); break;
+    case "rectimequick": {
+      const inp = $("#recTimeVal");
+      if (inp) inp.value = el.dataset.v;
+      $$("#sheetBody .chips .chip").forEach(c => c.classList.toggle("on", c.dataset.v === el.dataset.v));
+      break;
+    }
+    case "rectimesave": saveRecordTimeEdit(el.dataset.k); break;
+    case "rectimeclose": closeSheet(); if (recordDraft) renderRecordSheetWithSavedScroll(); break;
     case "feelopen": openFeel(); break;
     case "feel": doSaveSession(el.dataset.v); break;
     /* v5.3 — 0kg 확인 시트 */
@@ -10963,6 +12070,8 @@ document.addEventListener("input", (e) => {
         if (v === "" || v === "-") s[parts[2]] = "";
         else s[parts[2]] = parts[2] === "w" ? clamp(+v, 0, MAX_KG) : clamp(Math.round(+v) || 0, 0, MAX_REPS);
       }
+      /* v5.4 — 세트를 고치면 분할 칸·스트레칭 분·kcal을 바로 다시 계산 (세트 기록이 진실) */
+      recalcAndPaintRecord(true);
     }
     return;
   }
@@ -10976,19 +12085,25 @@ document.addEventListener("input", (e) => {
       if (parts[1] === "minutes") {
         en.cardio.kcalEdited = false;
         en.cardio.kcal = cardioKcal(EX_BY_ID[en.exId], en.cardio);
+        /* 유산소 회차 시간을 직접 고쳤다면 칩 수동값은 해제해 입력값이 우선하게 */
+        if (recordDraft.splitMin && recordDraft.splitMin.manual) delete recordDraft.splitMin.manual.cardio;
       }
       if (parts[1] === "kcal") en.cardio.kcalEdited = true;
-      syncRecordKcal();
-      const kEl = $("#recKcal");
-      if (kEl) kEl.textContent = fmtNum(recordDraft.kcal) + "kcal";
+      recalcAndPaintRecord(false);
     }
     return;
   }
   if (recordDraft && t.dataset && t.dataset.rf) {
     const k = t.dataset.rf;
-    if (k === "duration") { recordDraft.duration = t.value === "" ? 0 : Math.max(0, Math.round(+t.value) || 0); recordSplitFromTotal(recordDraft); paintRecordSplit(recordDraft); }
-    else if (k === "strength") { recordSplitFromStrength(recordDraft, t.value === "" ? 0 : +t.value); paintRecordSplit(recordDraft); }
-    else if (k === "title") recordDraft.title = t.value;
+    if (k === "duration") {
+      recordDraft.duration = t.value === "" ? 0 : Math.max(0, Math.round(+t.value) || 0);
+      recalcAndPaintRecord(false);
+    } else if (k === "strength") {
+      const cur = recordTimeSplit(recordDraft);
+      const strength = Math.max(0, Math.round(+t.value || 0));
+      recordDraft.duration = strength + cur.cardio + cur.stretch;
+      recalcAndPaintRecord(false);
+    } else if (k === "title") recordDraft.title = t.value;
     else if (k === "date") recordDraft.__date = t.value;
     else if (k === "time") recordDraft.__time = t.value;
     return;
@@ -11410,6 +12525,7 @@ function init() {
   }
   render();
   updateFlowbar();
+  watchTabConflicts();
   loadPhotos();
   /* 1초마다 전체 DOM을 다시 그리지 않고 타이머 숫자만 바꾼다 */
   let kcalAt = 0;
